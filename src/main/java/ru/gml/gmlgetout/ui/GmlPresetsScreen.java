@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 import ru.gml.gmlgetout.GmlBridge;
 import ru.gml.gmlgetout.packet.PacketRules;
 import ru.gml.gmlgetout.preset.Preset;
@@ -336,6 +337,19 @@ public final class GmlPresetsScreen extends GmlScreen {
         } catch (Exception ignored) {
         }
         Ui.openFolder(folder);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (sourceField != null && sourceField.isFocused()
+                && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
+            String value = sourceField.getValue().trim();
+            if (!value.isEmpty() && !busy) {
+                addSource(value);
+            }
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
