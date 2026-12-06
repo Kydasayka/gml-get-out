@@ -393,6 +393,9 @@ public final class PresetStore {
                 FetchResult index = fetch(http, source.url(), etag, modified);
                 sourceState.addProperty("lastChecked", System.currentTimeMillis());
                 String indexBody;
+                boolean freshIndex = false;
+                String freshEtag = null;
+                String freshModified = null;
                 if (index.status() == 304) {
                     indexBody = readCachedIndex(source.id());
                     if (indexBody.isBlank()) {
@@ -405,13 +408,9 @@ public final class PresetStore {
                     continue;
                 } else {
                     indexBody = index.body();
-                    if (index.etag() != null) {
-                        sourceState.addProperty("etag", index.etag());
-                    }
-                    if (index.lastModified() != null) {
-                        sourceState.addProperty("lastModified", index.lastModified());
-                    }
-                    writeCachedIndex(source.id(), indexBody);
+                    freshIndex = true;
+                    freshEtag = index.etag();
+                    freshModified = index.lastModified();
                 }
                 JsonElement rootElement;
                 try {
@@ -419,6 +418,20 @@ public final class PresetStore {
                 } catch (RuntimeException e) {
                     errors.add(source.name() + ": invalid JSON");
                     continue;
+                }
+                if (freshIndex) {
+                    if (writeCachedIndex(source.id(), indexBody)) {
+                        if (freshEtag != null) {
+                            sourceState.addProperty("etag", freshEtag);
+                        }
+                        if (freshModified != null) {
+                            sourceState.addProperty("lastModified", freshModified);
+                        }
+                    } else {
+                        errors.add(source.name() + ": unable to cache the index; auto-update may re-download it");
+                        sourceState.remove("etag");
+                        sourceState.remove("lastModified");
+                    }
                 }
                 List<PresetRef> refs = presetRefs(rootElement, source.url());
                 if (refs.isEmpty()) {
@@ -578,11 +591,13 @@ public final class PresetStore {
         }
     }
 
-    private void writeCachedIndex(String sourceId, String body) {
+    private boolean writeCachedIndex(String sourceId, String body) {
         try {
             IO.ensureDirectory(indicesDir);
             IO.atomicWriteString(indicesDir.resolve(IO.safeFileName(sourceId) + ".json"), body);
-        } catch (IOException ignored) {
+            return true;
+        } catch (IOException e) {
+            return false;
         }
     }
 

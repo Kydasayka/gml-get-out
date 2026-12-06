@@ -102,7 +102,11 @@ public final class GmlBridge {
             requestLog.setEnabled(GmlBridgeConfig.REQUEST_LOG_ENABLED.get());
             initialized = true;
             startRefreshScheduler();
-            presets.autoCheckIfDue();
+            try {
+                presets.autoCheckIfDue();
+            } catch (RuntimeException e) {
+                LOG.debug("Initial preset update check was not scheduled: {}", e.getClass().getSimpleName());
+            }
             if (GmlBridgeConfig.AUTO_LOGIN_ON_START.get() && !GmlBridgeConfig.baseUrl().isBlank()) {
                 auth.restoreSession(CancellationToken.none()).thenAccept(ok -> {
                     if (ok && GmlBridgeConfig.AUTO_CREATE_GAME_SESSION.get()) {

@@ -683,6 +683,6 @@ public final class GmlBridgeConfig {
 
     public static String modVersion() {
         String version = GmlBridgeMod.VERSION;
-        return version == null || version.isBlank() ? "1.0.0" : version;
+        return version == null || version.isBlank() ? "1.1.0" : version;
     }
 }

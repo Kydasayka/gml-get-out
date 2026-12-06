@@ -370,6 +370,25 @@ public final class GmlLoginScreen extends GmlScreen {
             graphics.drawCenteredString(font, Component.translatable("gmlgetout.warning.insecure_tls"), width / 2,
                     infoY, Ui.COLOR_ERROR);
         }
+        String bridgeError = GmlBridge.get().lastError();
+        if (bridgeError != null && !bridgeError.isBlank()) {
+            graphics.drawCenteredString(font, Component.literal(trim(bridgeError, width - 20)), width / 2,
+                    height - 24, Ui.COLOR_ERROR);
+        }
+    }
+
+    private String trim(String value, int maxWidth) {
+        if (value == null || font.width(value) <= maxWidth) {
+            return value == null ? "" : value;
+        }
+        StringBuilder result = new StringBuilder();
+        for (char c : value.toCharArray()) {
+            if (font.width(result.toString() + c) > maxWidth - font.width("...")) {
+                break;
+            }
+            result.append(c);
+        }
+        return result + "...";
     }
 
     @Override
