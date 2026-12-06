@@ -39,14 +39,17 @@ Copy-Item (Join-Path $root "NOTICE") $bundle
 Copy-Item (Join-Path $root "README.md") $bundle
 Copy-Item (Join-Path $root "CHANGELOG.md") $bundle
 Copy-Item (Join-Path $root "docs\PUBLISHING.md") (Join-Path $bundle "PUBLISHING.md")
+Copy-Item (Join-Path $root "docs\PUBLISHING.md") (Join-Path $bundle "docs\PUBLISHING.md")
 Copy-Item (Join-Path $root "presets") (Join-Path $bundle "presets") -Recurse
 Copy-Item (Join-Path $root "docs\screenshots\*") (Join-Path $bundle "docs\screenshots") -Recurse
 
 $notes = Join-Path $root "docs\RELEASE_NOTES_v$Version.md"
 if (Test-Path $notes) {
     Copy-Item $notes (Join-Path $bundle "RELEASE_NOTES.md")
+    Copy-Item $notes (Join-Path $bundle "docs\RELEASE_NOTES_v$Version.md")
 } else {
     "# GML: Get Out! $Version`n" | Set-Content (Join-Path $bundle "RELEASE_NOTES.md") -Encoding UTF8
+    "# GML: Get Out! $Version`n" | Set-Content (Join-Path $bundle "docs\RELEASE_NOTES_v$Version.md") -Encoding UTF8
 }
 
 $hashLines = @()

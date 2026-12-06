@@ -49,13 +49,16 @@ jobs:
           cp -r presets release-assets/presets
           cp -r docs/screenshots release-assets/docs/screenshots
           cp docs/PUBLISHING.md release-assets/PUBLISHING.md
+          cp docs/PUBLISHING.md release-assets/docs/PUBLISHING.md
           NOTES="docs/RELEASE_NOTES_v${VERSION}.md"
           if [ -f "$NOTES" ]; then
             cp "$NOTES" release-assets/RELEASE_NOTES.md
+            cp "$NOTES" "release-assets/docs/RELEASE_NOTES_v${VERSION}.md"
             cp "$NOTES" release-notes.md
           else
             printf '# GML: Get Out! %s\n' "$VERSION" > release-notes.md
             cp release-notes.md release-assets/RELEASE_NOTES.md
+            cp release-notes.md "release-assets/docs/RELEASE_NOTES_v${VERSION}.md"
           fi
           (cd release-assets && sha256sum *.jar > SHA256SUMS.txt)
           (cd release-assets && zip -r "../GML-Get-Out-${VERSION}.zip" .)
