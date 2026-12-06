@@ -14,6 +14,7 @@ import ru.gml.gmlgetout.authlib.LocalYggdrasil;
 import ru.gml.gmlgetout.authlib.SkinService;
 import ru.gml.gmlgetout.authlib.TextureSigner;
 import ru.gml.gmlgetout.authlib.YggdrasilProxy;
+import ru.gml.gmlgetout.config.ConfigValidator;
 import ru.gml.gmlgetout.config.GmlBridgeConfig;
 import ru.gml.gmlgetout.mixin.BridgeBootstrap;
 import ru.gml.gmlgetout.mixin.EarlyConfig;
@@ -94,6 +95,11 @@ public final class GmlBridge {
             return;
         }
         try {
+            String rawBase = GmlBridgeConfig.BASE_URL.get();
+            if (rawBase != null && !rawBase.isBlank() && !ConfigValidator.isHttpUrl(rawBase)) {
+                lastError = "backend.baseUrl is not a valid http(s) URL";
+                LOG.warn(lastError);
+            }
             GmlBridgeConfig.writeBootstrap();
             buildCore();
             presets = new PresetService(PresetStore.fromConfig(), () -> http, this::reload,
@@ -352,6 +358,12 @@ public final class GmlBridge {
 
     public synchronized void reload() {
         if (!initialized) {
+            return;
+        }
+        String rawBase = GmlBridgeConfig.BASE_URL.get();
+        if (rawBase != null && !rawBase.isBlank() && !ConfigValidator.isHttpUrl(rawBase)) {
+            lastError = "backend.baseUrl is not a valid http(s) URL";
+            LOG.warn(lastError);
             return;
         }
         String oldBase = endpoints == null ? "" : endpoints.baseUrl();
