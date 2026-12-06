@@ -64,13 +64,13 @@ public enum Platform {
         return switch (current()) {
             case WINDOWS_X64 -> {
                 String appData = System.getenv("APPDATA");
-                yield Path.of(appData == null || appData.isBlank() ? home : appData, "GmlBridge", "downloads");
+                yield Path.of(appData == null || appData.isBlank() ? home : appData, "GMLGetOut", "downloads");
             }
-            case MACOS_X64, MACOS_ARM64 -> Path.of(home, "Library", "Application Support", "GmlBridge", "downloads");
+            case MACOS_X64, MACOS_ARM64 -> Path.of(home, "Library", "Application Support", "GMLGetOut", "downloads");
             case LINUX_X64 -> {
                 String xdg = System.getenv("XDG_DATA_HOME");
                 yield Path.of(xdg == null || xdg.isBlank() ? Path.of(home, ".local", "share").toString() : xdg,
-                        "gmlgetout", "downloads");
+                        "gml-get-out", "downloads");
             }
         };
     }

@@ -495,7 +495,7 @@
 | Сессия | `config/gmlgetout/session.json` (по умолчанию) |
 | Скины | `config/gmlgetout/skins/` |
 | Кэш | `config/gmlgetout/cache/` |
-| Загрузки | `%APPDATA%/GmlBridge/downloads` (по умолчанию, вне `.minecraft`) |
+| Загрузки | `%APPDATA%/GMLGetOut/downloads` (по умолчанию, вне `.minecraft`) |
 
 Настройки пресетов в TOML:
 
