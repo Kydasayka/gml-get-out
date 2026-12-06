@@ -1,0 +1,13 @@
+.gradle/
+build/
+run/
+out/
+.idea/
+*.iml
+*.log
+local.properties
+config/
+data/
+logs/
+screenshots/
+saves/

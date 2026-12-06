@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ru.gml.gmlbridge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "ru.gml.gmlbridge.mixin.MixinPlugin",
+  "client": [
+    "YggdrasilEnvironmentMixin",
+    "MinecraftSessionServiceMixin",
+    "TextureUrlCheckerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

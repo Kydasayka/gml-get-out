@@ -1,0 +1,33 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+issueTrackerURL = "https://example.invalid/gmlbridge/issues"
+
+[[mods]]
+modId = "gmlbridge"
+version = "1.0.0"
+displayName = "GML Bridge"
+authors = "GML"
+description = '''
+Client bridge for approved GML servers: GML sign-in, authlib/session bridge, skins, profile manifest inspection and server pack downloads.
+Only use this mod on servers whose owner has explicitly allowed an alternative client.
+'''
+logoFile = "gmlbridge.png"
+displayTest = "IGNORE_ALL_VERSION"
+
+[[dependencies.gmlbridge]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.gmlbridge]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[mixins]]
+config = "gmlbridge.mixins.json"
