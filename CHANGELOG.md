@@ -26,6 +26,8 @@
 - Reworked the settings screen toolbar and added direct Presets/Packets access.
 - Added unit and mock-HTTP tests for packet signing, packet rules, presets and remote preset indexes.
 - Added GitHub CI, `.gitattributes`, a proper `.gitignore`, LICENSE and this changelog.
+- Main menu now has one compact `GML...` button that opens a dedicated GML menu, so the vanilla buttons and
+  version/copyright text are never overlapped.
 - Added real dev-client screenshots for the custom widgets and kept the community artwork in the README.
 
 ## 1.0.0
