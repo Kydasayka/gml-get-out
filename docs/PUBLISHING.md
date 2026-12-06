@@ -101,6 +101,15 @@ git push -u origin main
 
 Проверьте, что в репозитории нет `build/`, `run/`, `release/`, токенов и приватных ключей.
 
+Рекомендуемое описание репозитория:
+
+```text
+Client-only NeoForge 1.21.1 mod: JSON server presets, custom GML login packets,
+HMAC X-Client-Signature, authlib bridge, skins and pack downloads.
+```
+
+Темы GitHub: `minecraft`, `minecraft-mod`, `neoforge`, `neoforge-mod`, `gml`, `authlib`, `presets`, `1.21.1`.
+
 ## 7. Поставьте тег и запустите релиз
 
 ```bat
