@@ -1,28 +1,28 @@
 modLoader = "javafml"
 loaderVersion = "[4,)"
 license = "All Rights Reserved"
-issueTrackerURL = "https://example.invalid/gmlbridge/issues"
 
 [[mods]]
-modId = "gmlbridge"
-version = "1.0.0"
-displayName = "GML Bridge"
-authors = "GML"
+modId = "gmlgetout"
+version = "1.1.0"
+displayName = "GML: Get Out!"
+authors = "GML: Get Out! contributors"
 description = '''
-Client bridge for approved GML servers: GML sign-in, authlib/session bridge, skins, profile manifest inspection and server pack downloads.
-Only use this mod on servers whose owner has explicitly allowed an alternative client.
+Client-only, preset-driven bridge for approved GML servers: JSON presets with GitHub auto-update, custom login packets,
+optional HMAC X-Client-Signature headers, authlib/session bridge, GML skins and server pack downloads.
+This is a community / vibecode project. Only use it on servers whose owner explicitly allows an alternative client.
 '''
-logoFile = "gmlbridge.png"
+logoFile = "gmlgetout.png"
 displayTest = "IGNORE_ALL_VERSION"
 
-[[dependencies.gmlbridge]]
+[[dependencies.gmlgetout]]
 modId = "neoforge"
 type = "required"
 versionRange = "[21.1.0,)"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies.gmlbridge]]
+[[dependencies.gmlgetout]]
 modId = "minecraft"
 type = "required"
 versionRange = "[1.21.1,1.21.2)"
@@ -30,4 +30,4 @@ ordering = "NONE"
 side = "CLIENT"
 
 [[mixins]]
-config = "gmlbridge.mixins.json"
+config = "gmlgetout.mixins.json"

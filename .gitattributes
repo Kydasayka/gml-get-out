@@ -1,0 +1,9 @@
+* text=auto
+
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.svg text eol=lf
+presets/*.json text eol=lf
+src/**/*.java text eol=lf

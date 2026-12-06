@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "default",
+  "name": "GML: Get Out! — Default",
+  "description": "Clean configuration with no pre-selected server. Install a server preset or configure the backend manually.",
+  "version": "1.1.0",
+  "author": "GML: Get Out!",
+  "tags": [
+    "default",
+    "clean"
+  ],
+  "reset": true,
+  "autoUpdate": false,
+  "values": {
+    "backend.baseUrl": "",
+    "auth.authMode": "password_totp",
+    "authlib.authlibEnabled": true,
+    "authlib.useMixinAuthlibRedirect": true,
+    "presets.autoUpdate": true,
+    "presets.updateIntervalMinutes": 360,
+    "presets.includeBuiltin": true
+  }
+}

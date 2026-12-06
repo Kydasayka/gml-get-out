@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" viewBox="0 0 640 380" role="img" aria-labelledby="title desc">
+  <title id="title">Preset picker on the login screen</title>
+  <desc id="desc">A mockup of the login screen with a preset button next to the backend URL and a status hint.</desc>
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1029"/>
+      <stop offset="1" stop-color="#2b1741"/>
+    </linearGradient>
+    <linearGradient id="btn3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8056ad"/>
+      <stop offset="1" stop-color="#5b347f"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="380" fill="url(#bg3)"/>
+  <rect x="14" y="14" width="612" height="352" rx="8" fill="none" stroke="#6e4a93" stroke-opacity="0.45"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="320" y="38" fill="#f7f1ff" font-size="20" font-weight="700" text-anchor="middle">Вход в GML: Get Out!</text>
+
+    <text x="52" y="76" fill="#d9cbe9" font-size="13">URL бэкенда</text>
+    <rect x="170" y="62" width="322" height="22" rx="4" fill="#130b1d" stroke="#5a3f78"/>
+    <text x="182" y="77" fill="#ffffff" font-size="12">https://launcher.vestalis.example</text>
+    <rect x="500" y="62" width="88" height="22" rx="4" fill="url(#btn3)" stroke="#a87bd8"/>
+    <text x="544" y="77" fill="#ffffff" font-size="12" text-anchor="middle">Пресеты</text>
+
+    <rect x="52" y="94" width="536" height="22" rx="4" fill="#3a2455" stroke="#6e4a93"/>
+    <text x="320" y="109" fill="#e9ddf7" font-size="12" text-anchor="middle">Режим входа: Пароль + TOTP</text>
+
+    <text x="52" y="136" fill="#d9cbe9" font-size="13">Логин</text>
+    <rect x="170" y="122" width="418" height="22" rx="4" fill="#130b1d" stroke="#5a3f78"/>
+    <text x="182" y="137" fill="#89799e" font-size="12">alice</text>
+
+    <text x="52" y="168" fill="#d9cbe9" font-size="13">Пароль</text>
+    <rect x="170" y="154" width="418" height="22" rx="4" fill="#130b1d" stroke="#5a3f78"/>
+    <text x="182" y="169" fill="#89799e" font-size="12">••••••••••••</text>
+
+    <text x="52" y="200" fill="#d9cbe9" font-size="13">TOTP / 2FA</text>
+    <rect x="170" y="186" width="418" height="22" rx="4" fill="#130b1d" stroke="#5a3f78"/>
+    <text x="182" y="201" fill="#89799e" font-size="12">123 456</text>
+
+    <rect x="52" y="222" width="536" height="22" rx="4" fill="#130b1d" stroke="#5a3f78"/>
+    <text x="62" y="237" fill="#c7b3dd" font-size="12">Свой HWID</text>
+    <text x="320" y="237" fill="#89799e" font-size="12" text-anchor="middle">demo-hwid-0123456789</text>
+
+    <rect x="52" y="254" width="260" height="26" rx="4" fill="url(#btn3)" stroke="#a87bd8"/>
+    <text x="182" y="271" fill="#ffffff" font-size="13" text-anchor="middle">Войти</text>
+    <rect x="320" y="254" width="268" height="26" rx="4" fill="#2b1b3d" stroke="#5a3f78"/>
+    <text x="454" y="271" fill="#d9cbe9" font-size="13" text-anchor="middle">Сохранённая сессия</text>
+
+    <rect x="52" y="288" width="174" height="22" rx="4" fill="#2b1b3d" stroke="#5a3f78"/>
+    <text x="139" y="303" fill="#d9cbe9" font-size="12" text-anchor="middle">Обновить токен</text>
+    <rect x="234" y="288" width="174" height="22" rx="4" fill="#2b1b3d" stroke="#5a3f78"/>
+    <text x="321" y="303" fill="#d9cbe9" font-size="12" text-anchor="middle">Выход</text>
+    <rect x="416" y="288" width="172" height="22" rx="4" fill="#2b1b3d" stroke="#5a3f78"/>
+    <text x="502" y="303" fill="#d9cbe9" font-size="12" text-anchor="middle">Дополнительно</text>
+
+    <rect x="52" y="320" width="536" height="34" rx="5" fill="#241432" stroke="#4c3168"/>
+    <text x="62" y="335" fill="#ffd166" font-size="11">Сервер не выбран? Нажмите «Пресеты» и примените .json.</text>
+    <text x="62" y="349" fill="#9f8bb5" font-size="11">Подпись X-Client-Signature и custom body уже внутри пресета.</text>
+  </g>
+</svg>

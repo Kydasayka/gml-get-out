@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "id": "x-client-signature-example",
+  "name": "X-Client-Signature — template",
+  "description": "Template for servers that require a custom login packet and an HMAC signature header. Change baseUrl, salt, paths and body fields to match your server, then set packets.enabled=true.",
+  "version": "1.0.0",
+  "author": "GML: Get Out!",
+  "tags": [
+    "example",
+    "hmac",
+    "x-client-signature"
+  ],
+  "reset": true,
+  "autoUpdate": false,
+  "values": {
+    "backend.baseUrl": "https://launcher.example.invalid",
+    "backend.launcherRevision": 8,
+    "backend.launcherChannel": "stable",
+    "auth.loginPath": "/api/v1/launcher/auth/login",
+    "auth.sessionPath": "/api/v1/launcher/auth/session",
+    "auth.refreshChallengePath": "/api/v1/launcher/auth/refresh/challenge",
+    "auth.refreshVerifyPath": "/api/v1/launcher/auth/refresh/verify",
+    "auth.proofChallengePath": "/api/v1/launcher/auth/proof/challenge",
+    "auth.gameSessionPath": "/api/v1/launcher/auth/game-session",
+    "auth.runtimeHeartbeatPath": "/api/v1/launcher/runtime/heartbeat",
+    "auth.logoutPath": "/api/v1/launcher/auth/logout",
+    "authlib.authlibUpstreamUrl": "{baseUrl}/api/v1/integrations/authlib/minecraft",
+    "authlib.authlibEnabled": true,
+    "authlib.useMixinAuthlibRedirect": true
+  },
+  "packets": {
+    "schemaVersion": 1,
+    "enabled": false,
+    "login": {
+      "bodyTemplate": "{\n  \"Login\": \"{login}\",\n  \"Password\": \"{password}\",\n  \"Totp\": \"{totp}\",\n  \"ProofPublicKey\": \"{proofPublicKey}\",\n  \"ProofKeyAlgorithm\": \"ED25519\",\n  \"MachineClientKind\": \"{machineClientKind}\",\n  \"ProtocolVersion\": {protocolVersion},\n  \"RememberDeviceRequested\": {rememberDeviceRequested},\n  \"DeviceLabel\": \"{deviceLabel}\",\n  \"Platform\": \"{platform}\",\n  \"LauncherVersion\": \"{launcherVersion}\"\n}",
+      "mergeBody": {},
+      "removeBodyFields": [],
+      "responseMap": {
+        "accessToken": "data.accessToken",
+        "refreshCredential": "data.refreshCredential",
+        "sessionId": "data.sessionId",
+        "player.login": "data.player.login",
+        "player.userUuid": "data.player.userUuid"
+      }
+    },
+    "signature": {
+      "enabled": false,
+      "algorithm": "hmac-sha256",
+      "salt": "REPLACE_WITH_SERVER_SALT",
+      "encoding": "hex",
+      "input": "{method}\\n{path}\\n{timestamp}\\n{nonce}\\n{bodySha256}",
+      "header": "X-Client-Signature",
+      "value": "{signature}",
+      "timestampHeader": "X-Client-Timestamp",
+      "timestampFormat": "unix_millis",
+      "nonceHeader": "X-Client-Nonce",
+      "pathPatterns": []
+    },
+    "headers": {
+      "X-Client-Version": "1.0"
+    },
+    "query": {},
+    "rules": [
+      {
+        "name": "example login-only signature override",
+        "enabled": false,
+        "methods": [
+          "POST"
+        ],
+        "pathPattern": "**/auth/login",
+        "signature": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+# Changelog
+
+## 1.1.0 — "Get Out!"
+
+- Renamed the project to **GML: Get Out!** and replaced the icon/logo.
+- Removed the pre-selected Inspirato backend. The first launch starts without a server.
+- **Breaking migration:** the mod id, config file, bootstrap file and config directory changed from `gmlbridge` to
+  `gmlgetout`. Remove the old `gmlbridge-1.0.0.jar` before installing this build; old config/token/preset paths are not
+  migrated automatically.
+- Added JSON presets:
+  - built-in presets from the repository-level `presets/` folder;
+  - local presets in `config/gmlgetout/presets/`;
+  - remote presets from GitHub raw `index.json` / `preset.json`;
+  - background update checks, manual refresh, update badges and optional auto-apply.
+- Added the in-game **Presets** screen: apply, export current config, add source, open folder, packets editor.
+- Added the in-game **Packets** editor for `config/gmlgetout/packets.json` with JSON validation and a signature test.
+- Added packet customization:
+  - full `login.bodyTemplate` and `login.mergeBody`;
+  - response mapping for non-standard login JSON;
+  - templated headers and query parameters;
+  - HMAC-SHA256/SHA1 and SHA256/SHA1/MD5 signatures with hex/base64/base64url;
+  - configurable `X-Client-Signature` (or any header), timestamp/nonce headers and path patterns;
+  - per-path rules with optional signature override.
+- Added a "no server selected" hint on login, server and pack screens.
+- Added preset update settings under Advanced.
+- Reworked the settings screen toolbar and added direct Presets/Packets access.
+- Added unit and mock-HTTP tests for packet signing, packet rules, presets and remote preset indexes.
+- Added GitHub CI, `.gitattributes`, a proper `.gitignore`, LICENSE and this changelog.
+- Added README screenshots/mockups for the custom widgets and the community artwork.
+
+## 1.0.0
+
+- Initial GML Bridge implementation: login/TOTP, authlib bridge, skins, manifest comparison, pack downloads.

@@ -6,6 +6,10 @@ plugins {
 group = property("mod_group") as String
 version = property("mod_version") as String
 
+base {
+    archivesName = "gml-get-out"
+}
+
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
@@ -21,12 +25,12 @@ neoForge {
         create("client") {
             client()
             jvmArguments.add("-Dmixin.debug.export=true")
-            jvmArguments.add("-Dgmlbridge.dev=true")
+            jvmArguments.add("-Dgmlgetout.dev=true")
         }
     }
 
     mods {
-        create("gmlbridge") {
+        create("gmlgetout") {
             sourceSet(sourceSets.main.get())
         }
     }
@@ -58,19 +62,29 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:unchecked"))
 }
 
+/**
+ * Built-in presets live in the repository-level presets/ folder so the exact files used by the jar can be uploaded
+ * to GitHub for auto-update. This copies them into the mod resources without duplicating the JSON in src/.
+ */
+tasks.processResources {
+    from("presets") {
+        into("assets/gmlgetout/presets")
+    }
+}
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
-    systemProperty("gmlbridge.test", "true")
+    systemProperty("gmlgetout.test", "true")
     maxHeapSize = "1G"
 }
 
 tasks.jar {
     manifest {
         attributes(
-            "Implementation-Title" to project.name,
+            "Implementation-Title" to "GML: Get Out!",
             "Implementation-Version" to project.version,
-            "Implementation-Vendor" to "GML",
-            "MixinConfigs" to "gmlbridge.mixins.json"
+            "Implementation-Vendor" to "GML: Get Out! contributors",
+            "MixinConfigs" to "gmlgetout.mixins.json"
         )
     }
 }

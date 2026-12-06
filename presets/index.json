@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "_readme": "Entries may be relative to this index URL. Delete a file from this list to stop shipping it; add your own preset file to ship it with the mod and to publish it on GitHub.",
+  "presets": [
+    "default.json",
+    "example-x-client-signature.json"
+  ]
+}

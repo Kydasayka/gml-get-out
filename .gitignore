@@ -1,13 +1,53 @@
+# Gradle / build output
 .gradle/
 build/
-run/
 out/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
 .idea/
 *.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+
+# Development run directory (contains generated tokens, keys and logs)
+# Root-only patterns: "config/" without a leading slash would also hide Java packages named config.
+/run/
+/logs/
+/screenshots/
+/saves/
+/config/
+/data/
+/zips_test/
+
+# Local test/build logs
 *.log
-local.properties
-config/
-data/
-logs/
-screenshots/
-saves/
+compile.log
+test.log
+hs_err_pid*
+replay_pid*
+
+# Secrets and local exports
+*.pk8
+*.pem
+*.key
+*.p12
+*.pfx
+*.part
+token-store.json
+session.json
+active.json
+update-state.json
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local preset experiments (the shipped presets/ folder is NOT ignored)
+presets/local/
+presets/*.local.json

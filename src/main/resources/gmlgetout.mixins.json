@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ru.gml.gmlgetout.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "ru.gml.gmlgetout.mixin.MixinPlugin",
+  "client": [
+    "YggdrasilEnvironmentMixin",
+    "MinecraftSessionServiceMixin",
+    "TextureUrlCheckerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
