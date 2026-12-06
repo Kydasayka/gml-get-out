@@ -552,6 +552,18 @@ includeBuiltin = true
 Готовый jar: `build/libs/gml-get-out-1.1.0.jar`.
 BLAKE3 (`io.github.rctcwyvrn:blake3:1.3`) вшит через Jar-in-Jar.
 
+### Релиз
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\docs\make-release.ps1
+```
+
+Скрипт собирает проект и создаёт отдельный пакет в `release/`: jar, sources, `LICENSE`, `NOTICE`, README,
+CHANGELOG, release notes, пресеты, скриншоты, `SHA256SUMS.txt` и готовый `.zip`. Папка `release/` не коммитится.
+
+Пошаговая публикация на GitHub: [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
+Текст релиза: [`docs/RELEASE_NOTES_v1.1.0.md`](docs/RELEASE_NOTES_v1.1.0.md).
+
 ### Структура проекта
 
 ```text
@@ -562,6 +574,9 @@ presets/                                  встроенные пресеты (�
   sources.json
   README.md
 docs/screenshots/                         реальные скриншоты интерфейса
+docs/PUBLISHING.md                        чек-лист публикации релиза
+docs/RELEASE_NOTES_v1.1.0.md              текст GitHub Release
+docs/make-release.ps1                     сборка релизного пакета
 src/main/java/ru/gml/gmlgetout/
   GmlBridge.java                          граф сервисов
   GmlBridgeMod.java                       точка входа

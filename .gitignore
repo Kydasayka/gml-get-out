@@ -32,6 +32,9 @@ runclient.pid
 hs_err_pid*
 replay_pid*
 
+# Generated release bundles (upload them to GitHub, do not commit)
+/release/
+
 # Secrets and local exports
 *.pk8
 *.pem

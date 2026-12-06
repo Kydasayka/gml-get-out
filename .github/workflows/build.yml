@@ -38,9 +38,42 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
+      - name: Prepare release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p release-assets/docs
+          cp build/libs/*.jar release-assets/
+          cp LICENSE NOTICE README.md CHANGELOG.md release-assets/
+          cp -r presets release-assets/presets
+          cp -r docs/screenshots release-assets/docs/screenshots
+          cp docs/PUBLISHING.md release-assets/PUBLISHING.md
+          NOTES="docs/RELEASE_NOTES_v${VERSION}.md"
+          if [ -f "$NOTES" ]; then
+            cp "$NOTES" release-assets/RELEASE_NOTES.md
+            cp "$NOTES" release-notes.md
+          else
+            printf '# GML: Get Out! %s\n' "$VERSION" > release-notes.md
+            cp release-notes.md release-assets/RELEASE_NOTES.md
+          fi
+          (cd release-assets && sha256sum *.jar > SHA256SUMS.txt)
+          (cd release-assets && zip -r "../GML-Get-Out-${VERSION}.zip" .)
+          cp "GML-Get-Out-${VERSION}.zip" release-assets/
+
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/libs/*.jar
-          generate_release_notes: true
+          body_path: release-notes.md
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/*.jar
+            release-assets/*.zip
+            release-assets/SHA256SUMS.txt
+            release-assets/LICENSE
+            release-assets/NOTICE
+            release-assets/README.md
+            release-assets/CHANGELOG.md
+            release-assets/RELEASE_NOTES.md
+            release-assets/PUBLISHING.md
