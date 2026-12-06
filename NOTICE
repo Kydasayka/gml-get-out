@@ -1,0 +1,19 @@
+GML: Get Out! — third-party notices
+
+1. Community artwork
+   File: from_community_vestalis.png
+   Credit: "From Community Vestalis".
+   The artwork is used with credit to the community. It is not part of the GPL-licensed Java source code.
+   If you redistribute the project, keep the credit and do not imply that the artwork is your own.
+
+2. Minecraft / NeoForge
+   Screenshots and runtime references include Minecraft and NeoForge content. Minecraft is a trademark of Mojang
+   Studios / Microsoft. NeoForge is a separate project. This repository does not redistribute Minecraft or NeoForge
+   binaries.
+
+3. BLAKE3
+   The build embeds io.github.rctcwyvrn:blake3:1.3 through Jar-in-Jar. See the upstream project for its license.
+
+4. Icons
+   src/main/resources/gmlgetout.png and src/main/resources/assets/gmlgetout/icon.png are cropped from the community
+   artwork above and follow the same credit requirement.

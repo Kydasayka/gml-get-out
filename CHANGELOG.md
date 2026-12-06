@@ -28,6 +28,7 @@
 - Added GitHub CI, `.gitattributes`, a proper `.gitignore`, LICENSE and this changelog.
 - Main menu now has one compact `GML...` button that opens a dedicated GML menu, so the vanilla buttons and
   version/copyright text are never overlapped.
+- License changed to **GNU GPL v3.0 only** (`GPL-3.0-only`); full text added to `LICENSE`.
 - Added real dev-client screenshots for the custom widgets and kept the community artwork in the README.
 
 ## 1.0.0

@@ -14,7 +14,7 @@
   <img alt="NeoForge 21.1.x" src="https://img.shields.io/badge/NeoForge-21.1.x-f6a15c">
   <img alt="Client only" src="https://img.shields.io/badge/side-client--only-7fb8ff">
   <img alt="Vibecode" src="https://img.shields.io/badge/quality-vibecode-b78cff">
-  <img alt="License" src="https://img.shields.io/badge/license-All%20Rights%20Reserved-9d87b6">
+  <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--only-9d87b6">
 </p>
 
 > [!WARNING]
@@ -622,9 +622,14 @@ src/main/resources/
 
 ## Лицензия
 
-**All Rights Reserved.** Использование скомпилированного мода на серверах, где это разрешено, разрешено.
-Публикация исходников/сборок от вашего имени без разрешения автора — нет. Если хотите изменить лицензию,
-замените `LICENSE` и поле `license` в `neoforge.mods.toml`.
+Проект распространяется по **GNU General Public License v3.0 only** (`GPL-3.0-only`).
+
+Вы можете использовать, изучать, изменять и распространять мод на условиях GPLv3. При распространении
+изменённых версий нужно сохранить лицензию, указать изменения и предоставить исходный код. Полный текст лицензии —
+в файле [`LICENSE`](LICENSE). Поле `license` в `neoforge.mods.toml` — `GPL-3.0-only`.
+
+> Арт `from_community_vestalis.png` предоставлен сообществом Vestalis. Если вы перепубликуете проект,
+> сохраните кредит автору арта. Это не ограничивает права GPL на код, но является просьбой сообщества.
 
 ---
 
