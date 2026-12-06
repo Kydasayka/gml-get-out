@@ -28,6 +28,7 @@ out/
 *.log
 compile.log
 test.log
+runclient.pid
 hs_err_pid*
 replay_pid*
 

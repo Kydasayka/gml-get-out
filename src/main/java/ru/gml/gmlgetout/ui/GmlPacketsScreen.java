@@ -133,8 +133,16 @@ public final class GmlPacketsScreen extends GmlScreen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawString(font, trim(GmlBridgeConfig.packetsFile().toString(), width - 16), 8, 19,
-                Ui.COLOR_MUTED, false);
+        graphics.drawString(font, trim(packetsPathText(), width - 16), 8, 19, Ui.COLOR_MUTED, false);
+    }
+
+    private static String packetsPathText() {
+        try {
+            return GmlBridgeConfig.gameDir().relativize(GmlBridgeConfig.packetsFile()).toString()
+                    .replace('\\', '/');
+        } catch (RuntimeException e) {
+            return GmlBridgeConfig.packetsFile().toString();
+        }
     }
 
     private String trim(String value, int maxWidth) {

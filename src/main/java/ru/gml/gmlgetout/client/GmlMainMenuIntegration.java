@@ -6,7 +6,6 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import ru.gml.gmlgetout.config.GmlBridgeConfig;
-import ru.gml.gmlgetout.ui.GmlDownloadScreen;
 import ru.gml.gmlgetout.ui.GmlLoginScreen;
 import ru.gml.gmlgetout.ui.GmlPackScreen;
 import ru.gml.gmlgetout.ui.GmlServerScreen;
@@ -22,18 +21,24 @@ public final class GmlMainMenuIntegration {
         if (!GmlBridgeConfig.SHOW_TITLE_BUTTONS.get() || !(event.getScreen() instanceof TitleScreen screen)) {
             return;
         }
-        int buttonWidth = Math.min(150, Math.max(120, (screen.width - 16) / 2));
-        int left = screen.width / 2 - buttonWidth - 2;
-        int right = screen.width / 2 + 2;
-        int y1 = screen.height - 52;
-        int y2 = screen.height - 30;
-        event.addListener(Ui.button(Component.translatable("gmlgetout.button.login"), left, y1, buttonWidth, 20,
-                ignored -> Minecraft.getInstance().setScreen(new GmlLoginScreen(screen))));
-        event.addListener(Ui.button(Component.translatable("gmlgetout.button.pack"), right, y1, buttonWidth, 20,
-                ignored -> Minecraft.getInstance().setScreen(new GmlPackScreen(screen))));
-        event.addListener(Ui.button(Component.translatable("gmlgetout.button.server"), left, y2, buttonWidth, 20,
-                ignored -> Minecraft.getInstance().setScreen(new GmlServerScreen(screen))));
-        event.addListener(Ui.button(Component.translatable("gmlgetout.button.settings"), right, y2, buttonWidth, 20,
-                ignored -> Minecraft.getInstance().setScreen(new GmlSettingsScreen(screen))));
+        // Keep the vanilla menu, Options/Quit and the version/copyright lines untouched. The GML row sits in the
+        // free strip between the splash/logo and the first vanilla button.
+        int vanillaTop = screen.height / 4 + 48;
+        int y = Math.max(24, vanillaTop - 30);
+        int gap = 4;
+        int buttonWidth = Math.max(56, (screen.width - 16 - gap * 3) / 4);
+        int x = 8;
+        Component tooltip = Component.translatable("gmlgetout.button.tooltip");
+        event.addListener(Ui.button(Component.translatable("gmlgetout.button.short.login"), x, y, buttonWidth, 20,
+                tooltip, ignored -> Minecraft.getInstance().setScreen(new GmlLoginScreen(screen))));
+        x += buttonWidth + gap;
+        event.addListener(Ui.button(Component.translatable("gmlgetout.button.short.pack"), x, y, buttonWidth, 20,
+                tooltip, ignored -> Minecraft.getInstance().setScreen(new GmlPackScreen(screen))));
+        x += buttonWidth + gap;
+        event.addListener(Ui.button(Component.translatable("gmlgetout.button.short.server"), x, y, buttonWidth, 20,
+                tooltip, ignored -> Minecraft.getInstance().setScreen(new GmlServerScreen(screen))));
+        x += buttonWidth + gap;
+        event.addListener(Ui.button(Component.translatable("gmlgetout.button.short.settings"), x, y, buttonWidth, 20,
+                tooltip, ignored -> Minecraft.getInstance().setScreen(new GmlSettingsScreen(screen))));
     }
 }

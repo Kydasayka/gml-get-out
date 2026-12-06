@@ -42,6 +42,15 @@ public final class GmlLoginScreen extends GmlScreen {
     private CancellationToken loginToken = new CancellationToken();
     private String expiryText = "";
 
+    /** Login fields share rows: only the label that belongs to the current auth mode may be drawn. */
+    private enum LabelKind {
+        ALWAYS,
+        LOGIN,
+        PASSWORD,
+        TOTP,
+        TOKEN
+    }
+
     public GmlLoginScreen(Screen parent) {
         super(Component.translatable("gmlgetout.screen.login"), parent);
     }
@@ -63,24 +72,24 @@ public final class GmlLoginScreen extends GmlScreen {
                 fieldLeft + fieldWidth - presetWidth, y, presetWidth, 18,
                 Component.translatable("gmlgetout.login.presets_tooltip"),
                 ignored -> minecraft.setScreen(new GmlPresetsScreen(this)));
-        labels.add(new Label(Component.translatable("gmlgetout.login.base_url"), left, y + 5));
+        labels.add(new Label(Component.translatable("gmlgetout.login.base_url"), left, y + 5, LabelKind.ALWAYS));
         y += row;
 
         modeButton = Ui.button(modeLabel(), left, y, width, 18, ignored -> cycleMode());
         y += row;
 
         loginField = Ui.field(font, fieldLeft, y, fieldWidth, 18, "", 128);
-        labels.add(new Label(Component.translatable("gmlgetout.login.login"), left, y + 5));
+        labels.add(new Label(Component.translatable("gmlgetout.login.login"), left, y + 5, LabelKind.LOGIN));
         y += row;
 
         passwordField = Ui.maskedField(font, fieldLeft, y, fieldWidth, 18, "", 256);
-        labels.add(new Label(Component.translatable("gmlgetout.login.password"), left, y + 5));
+        labels.add(new Label(Component.translatable("gmlgetout.login.password"), left, y + 5, LabelKind.PASSWORD));
         y += row;
 
         totpField = Ui.maskedField(font, fieldLeft, y, fieldWidth, 18, "", 16);
-        labels.add(new Label(Component.translatable("gmlgetout.login.totp"), left, y + 5));
+        labels.add(new Label(Component.translatable("gmlgetout.login.totp"), left, y + 5, LabelKind.TOTP));
         tokenField = Ui.maskedField(font, fieldLeft, y, fieldWidth, 18, "", 4096);
-        labels.add(new Label(Component.translatable("gmlgetout.login.access_token"), left, y + 5));
+        labels.add(new Label(Component.translatable("gmlgetout.login.access_token"), left, y + 5, LabelKind.TOKEN));
         y += row;
 
         customHwidCheckbox = Ui.checkbox(Component.translatable("gmlgetout.login.custom_hwid"), font, left, y,
@@ -358,8 +367,18 @@ public final class GmlLoginScreen extends GmlScreen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        boolean tokenMode = GmlBridgeConfig.authMode().equals("token_only");
+        boolean passwordMode = GmlBridgeConfig.authMode().equals("password_totp");
         for (Label label : labels) {
-            Ui.label(graphics, font, label.text, label.x, label.y);
+            boolean visible = switch (label.kind) {
+                case ALWAYS -> true;
+                case LOGIN -> !tokenMode;
+                case PASSWORD, TOTP -> passwordMode;
+                case TOKEN -> tokenMode;
+            };
+            if (visible) {
+                Ui.label(graphics, font, label.text, label.x, label.y);
+            }
         }
         int infoY = height - 54;
         if (!expiryText.isBlank()) {
@@ -397,6 +416,6 @@ public final class GmlLoginScreen extends GmlScreen {
         super.removed();
     }
 
-    private record Label(Component text, int x, int y) {
+    private record Label(Component text, int x, int y, LabelKind kind) {
     }
 }

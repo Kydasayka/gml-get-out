@@ -61,6 +61,17 @@
 
 ---
 
+## Главное меню
+
+<p align="center">
+  <img src="docs/screenshots/title-real.png" alt="GML: Get Out! в главном меню Minecraft" width="870">
+</p>
+
+Кнопки GML вынесены отдельной строкой над ванильным меню и не перекрывают `Настройки`, `Выйти из игры`,
+версию и copyright.
+
+---
+
 ## Быстрый старт
 
 1. Установите **NeoForge 21.1.x** для **Minecraft 1.21.1** и Java 21.
@@ -98,7 +109,7 @@
 ### Экран пресетов
 
 <p align="center">
-  <img src="docs/ui/presets.svg" alt="Экран пресетов GML: Get Out!" width="900">
+  <img src="docs/screenshots/presets-real.png" alt="Экран пресетов GML: Get Out!" width="870">
 </p>
 
 Что умеет экран:
@@ -281,7 +292,7 @@
 ### Редактор
 
 <p align="center">
-  <img src="docs/ui/packets.svg" alt="Редактор пакетных правил и тест подписи" width="900">
+  <img src="docs/screenshots/packets-real.png" alt="Редактор пакетных правил" width="870">
 </p>
 
 Открыть: **Пресеты → Пакеты** или **Настройки → Пакеты**. Редактор:
@@ -452,7 +463,7 @@
 ## Кастомные виджеты
 
 <p align="center">
-  <img src="docs/ui/login-preset.svg" alt="Кнопка пресетов на экране входа" width="640">
+  <img src="docs/screenshots/login-real.png" alt="Кнопка пресетов на экране входа" width="870">
 </p>
 
 | Виджет | Где | Что делает |
@@ -466,8 +477,8 @@
 | **Prompt-диалог** | Пресеты | Ввод имени/ID, URL и галочки «включить секреты» |
 | **Строка инструментов** | Настройки | Сброс, пресеты, пакеты, debug, Java runtime |
 
-Макеты интерфейса лежат в [`docs/ui/`](docs/ui/). Это SVG-превью, а не скриншоты, но они повторяют реальную
-компоновку экранов.
+Скриншоты лежат в [`docs/screenshots/`](docs/screenshots/). Это реальные экраны dev-клиента Minecraft 1.21.1
+(NeoForge 21.1.259, GUI scale 2, русский язык), а не макеты.
 
 ---
 
@@ -542,7 +553,7 @@ presets/                                  встроенные пресеты (�
   example-x-client-signature.json
   sources.json
   README.md
-docs/ui/                                  SVG-превью интерфейса
+docs/screenshots/                         реальные скриншоты интерфейса
 src/main/java/ru/gml/gmlgetout/
   GmlBridge.java                          граф сервисов
   GmlBridgeMod.java                       точка входа
