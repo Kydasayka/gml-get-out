@@ -391,19 +391,19 @@
 
 | Переменная | Где доступна | Значение |
 |---|---|---|
-| `{login}` | login | Логин |
-| `{password}` | login | Пароль |
-| `{totp}` / `{twoFactorCode}` | login | 2FA |
-| `{accessToken}` | login | Access token (token-only) |
-| `{proofPublicKey}` | login | Ed25519 public key |
-| `{proofKeyAlgorithm}` | login | `ED25519` |
-| `{machineClientKind}` | login | `GML_LAUNCHER` |
-| `{protocolVersion}` | login | Число протокола |
-| `{rememberDeviceRequested}` | login | `true`/`false` |
-| `{secureStorageAvailable}` | login | `true`/`false` |
-| `{deviceLabel}` | login | Метка устройства |
-| `{platform}` | login | `windows-x64` и т.п. |
-| `{launcherVersion}` | login | Версия лаунчера |
+| `{login}` | login, подпись | Логин |
+| `{password}` | login, подпись | Пароль |
+| `{totp}` / `{twoFactorCode}` | login, подпись | 2FA |
+| `{accessToken}` | login, подпись | Access token (token-only) |
+| `{proofPublicKey}` | login, подпись | Ed25519 public key |
+| `{proofKeyAlgorithm}` | login, подпись | `ED25519` |
+| `{machineClientKind}` | login, подпись | `GML_LAUNCHER` |
+| `{protocolVersion}` | login, подпись | Число протокола |
+| `{rememberDeviceRequested}` | login, подпись | `true`/`false` |
+| `{secureStorageAvailable}` | login, подпись | `true`/`false` |
+| `{deviceLabel}` | login, подпись | Метка устройства |
+| `{platform}` | login, подпись | `windows-x64` и т.п. |
+| `{launcherVersion}` | login, подпись | Версия лаунчера |
 | `{hwid}` | везде | HWID |
 | `{method}` | везде | HTTP-метод |
 | `{path}` | везде | Путь без query |
@@ -419,7 +419,9 @@
 | `{version}` | везде | Версия мода |
 | `{signature}` | signature value | Готовая подпись |
 
-Неизвестные `{переменные}` остаются как есть, чтобы JSON-скобки не ломались.
+Поля JSON-тела также доступны в шаблонах подписи: для `{"Login":"alice"}` работают `{Login}` и `{login}`.
+Если тело нестандартное, используйте точные имена его полей. Неизвестные `{переменные}` остаются как есть,
+чтобы JSON-скобки не ломались.
 
 ### Пример: X-Client-Signature с солью
 

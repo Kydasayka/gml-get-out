@@ -89,6 +89,26 @@ class PacketRulesTest {
     }
 
     @Test
+    void signatureCanUseLoginFieldsFromTheBody() {
+        PacketRules rules = PacketRules.fromJson(Json.object("""
+                {
+                  "signature": {
+                    "enabled": true,
+                    "algorithm": "hmac-sha256",
+                    "salt": "s",
+                    "input": "{login}\\n{password}",
+                    "header": "X-Client-Signature"
+                  }
+                }
+                """));
+        byte[] body = "{\"Login\":\"alice\",\"Password\":\"secret\"}".getBytes(StandardCharsets.UTF_8);
+        PacketRules.Decoration decoration = rules.decorate("POST",
+                URI.create("https://example.invalid/api/v1/launcher/auth/login"), new LinkedHashMap<>(), body, "");
+        assertEquals(PacketSigner.sign("hmac-sha256", "s", "alice\nsecret"),
+                decoration.headers().get("X-Client-Signature"));
+    }
+
+    @Test
     void pathPatternsRestrictSignature() {
         JsonObject root = Json.object("""
                 {

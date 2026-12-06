@@ -415,6 +415,7 @@ public final class PacketRules {
         }
         String normalizedMethod = method == null ? "GET" : method.toUpperCase(Locale.ROOT);
         Map<String, String> vars = signatureVariables(normalizedMethod, uri, body, hwid);
+        addBodyVariables(vars, body);
         URI decoratedUri = uri;
 
         for (TemplateEntry entry : headers) {
@@ -474,6 +475,8 @@ public final class PacketRules {
         URI uri = URI.create("https://example.invalid/api/v1/launcher/auth/login?test=1");
         byte[] body = "{\"Login\":\"demo\",\"Password\":\"secret\"}".getBytes(StandardCharsets.UTF_8);
         Map<String, String> vars = signatureVariables("POST", uri, body, "demo-hwid");
+        addBodyVariables(vars, body);
+        loginSampleVariables().forEach(vars::putIfAbsent);
         vars.put("signature", "signature-value");
         String input = renderTemplate(PacketSigner.normalizeNewlines(signature.input()), vars, false);
         String value = PacketSigner.signEncoded(signature.algorithm(), signature.salt(), input, signature.encoding());
@@ -586,6 +589,32 @@ public final class PacketRules {
         return vars;
     }
 
+    private static void addBodyVariables(Map<String, String> vars, byte[] body) {
+        if (body == null || body.length == 0 || vars == null) {
+            return;
+        }
+        try {
+            JsonElement element = JsonParser.parseString(new String(body, StandardCharsets.UTF_8));
+            if (!element.isJsonObject()) {
+                return;
+            }
+            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+                JsonElement value = entry.getValue();
+                if (value == null || !value.isJsonPrimitive()) {
+                    continue;
+                }
+                String text = value.getAsString();
+                vars.putIfAbsent(entry.getKey(), text);
+                if (!entry.getKey().isEmpty()) {
+                    String lowerCamel = Character.toLowerCase(entry.getKey().charAt(0)) + entry.getKey().substring(1);
+                    vars.putIfAbsent(lowerCamel, text);
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // Non-JSON bodies simply do not get body variables.
+        }
+    }
+
     private static Map<String, String> nativeVariables(JsonObject body) {
         Map<String, String> vars = new LinkedHashMap<>();
         if (body == null) {
@@ -604,6 +633,12 @@ public final class PacketRules {
     private Map<String, String> sampleVariables() {
         Map<String, String> vars = signatureVariables("POST",
                 URI.create("https://example.invalid/api/v1/launcher/auth/login"), new byte[0], "demo-hwid");
+        vars.putAll(loginSampleVariables());
+        return vars;
+    }
+
+    private static Map<String, String> loginSampleVariables() {
+        Map<String, String> vars = new LinkedHashMap<>();
         vars.put("login", "demo");
         vars.put("password", "secret");
         vars.put("totp", "123456");
