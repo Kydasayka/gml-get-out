@@ -121,6 +121,17 @@ public final class ManifestView {
         return manifest.manifestId;
     }
 
+    /** Hash algorithm declared by manifest files, or an empty string when the deployment relies on config. */
+    public String hashAlgorithm() {
+        for (GmlModels.ManifestFile file : allFiles) {
+            if (file.hash != null && !file.hash.isBlank() && file.hashAlgorithm != null
+                    && !file.hashAlgorithm.isBlank()) {
+                return file.hashAlgorithm;
+            }
+        }
+        return "";
+    }
+
     public String profilePrefix() {
         return profilePrefix;
     }

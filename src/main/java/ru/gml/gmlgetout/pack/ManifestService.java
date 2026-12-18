@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,22 @@ public final class ManifestService {
     public record Loaded<T>(T value, boolean fromCache, Instant fetchedAt) {
     }
 
+    /** Values sent to the Vestalis profile info endpoint. */
+    public record ProfileInfoOptions(String osType, String osArchitecture, int ramSizeMb, int windowWidth,
+                                     int windowHeight, boolean fullscreen) {
+        public ProfileInfoOptions {
+            osType = osType == null || osType.isBlank() ? "3" : osType.trim();
+            osArchitecture = osArchitecture == null || osArchitecture.isBlank() ? "64" : osArchitecture.trim();
+            ramSizeMb = Math.max(0, ramSizeMb);
+            windowWidth = Math.max(0, windowWidth);
+            windowHeight = Math.max(0, windowHeight);
+        }
+
+        public static ProfileInfoOptions defaults() {
+            return new ProfileInfoOptions("3", "64", 8192, 900, 600, false);
+        }
+    }
+
     private static final Type CATALOG_TYPE = TypeToken.getParameterized(
             GmlModels.Envelope.class, TypeToken.getParameterized(
                     GmlModels.SignedData.class, GmlModels.CatalogPayload.class).getType()).getType();
@@ -41,23 +58,40 @@ public final class ManifestService {
     private static final Type RUNTIME_TYPE = TypeToken.getParameterized(
             GmlModels.Envelope.class, TypeToken.getParameterized(
                     GmlModels.SignedData.class, GmlModels.JavaRuntimeManifestPayload.class).getType()).getType();
+    private static final Type VESTALIS_CATALOG_TYPE = TypeToken.getParameterized(
+            GmlModels.Envelope.class, TypeToken.getParameterized(
+                    List.class, GmlModels.VestalisProfile.class).getType()).getType();
+    private static final Type VESTALIS_PROFILE_INFO_TYPE = TypeToken.getParameterized(
+            GmlModels.Envelope.class, GmlModels.VestalisProfileInfo.class).getType();
 
     private final GmlApiClient api;
     private final Path cacheDir;
     private final boolean cacheEnabled;
     private final int maxCacheAgeMinutes;
+    private final ProfileInfoOptions profileInfoOptions;
+    private final boolean vestalisMode;
     private volatile Loaded<GmlModels.CatalogPayload> catalog;
     private final Map<String, Loaded<GmlModels.ManifestPayload>> manifests = new LinkedHashMap<>();
     private volatile Instant lastCatalogFetch = Instant.EPOCH;
 
     public ManifestService(GmlApiClient api, Path cacheDir, boolean cacheEnabled, int maxCacheAgeMinutes) {
+        this(api, cacheDir, cacheEnabled, maxCacheAgeMinutes, ProfileInfoOptions.defaults());
+    }
+
+    public ManifestService(GmlApiClient api, Path cacheDir, boolean cacheEnabled, int maxCacheAgeMinutes,
+                           ProfileInfoOptions profileInfoOptions) {
         this.api = api;
         this.cacheDir = cacheDir;
         this.cacheEnabled = cacheEnabled;
         this.maxCacheAgeMinutes = Math.max(1, maxCacheAgeMinutes);
+        this.profileInfoOptions = profileInfoOptions == null ? ProfileInfoOptions.defaults() : profileInfoOptions;
+        this.vestalisMode = api != null && api.endpoints() != null && api.endpoints().vestalisCatalog();
     }
 
     public CompletableFuture<Loaded<GmlModels.CatalogPayload>> catalog(boolean force, CancellationToken token) {
+        if (vestalisMode) {
+            return vestalisCatalog(force, token);
+        }
         return CompletableFuture.supplyAsync(() -> {
             Loaded<GmlModels.CatalogPayload> current = catalog;
             if (!force && current != null && fresh(current)) {
@@ -94,7 +128,135 @@ public final class ManifestService {
         }, Executor.api());
     }
 
+    private CompletableFuture<Loaded<GmlModels.CatalogPayload>> vestalisCatalog(boolean force, CancellationToken token) {
+        return CompletableFuture.supplyAsync(() -> {
+            Loaded<GmlModels.CatalogPayload> current = catalog;
+            if (!force && current != null && fresh(current)) {
+                return current;
+            }
+            if (!force) {
+                Loaded<GmlModels.CatalogPayload> disk = readValueCache("vestalis-catalog.json",
+                        GmlModels.CatalogPayload.class);
+                if (disk != null && fresh(disk)) {
+                    catalog = disk;
+                    return disk;
+                }
+            }
+            try {
+                GmlModels.Envelope<List<GmlModels.VestalisProfile>> envelope = api
+                        .<GmlModels.Envelope<List<GmlModels.VestalisProfile>>>get(
+                                api.endpoints().profileList(), VESTALIS_CATALOG_TYPE, true, token).join();
+                List<GmlModels.VestalisProfile> source = envelopeData(envelope);
+                if (source == null) {
+                    throw new GmlApiException(502, "catalog_empty",
+                            "The Vestalis backend returned an empty profile catalog");
+                }
+                GmlModels.CatalogPayload payload = new GmlModels.CatalogPayload();
+                payload.schemaVersion = 1;
+                payload.subjectId = api.tokenSource() == null ? "" : api.tokenSource().userUuid();
+                payload.username = api.tokenSource() == null ? "" : api.tokenSource().login();
+                payload.generatedAt = TimeFormat.nowIso();
+                List<GmlModels.ProfileEntry> entries = new ArrayList<>();
+                for (GmlModels.VestalisProfile profile : source) {
+                    GmlModels.ProfileEntry entry = VestalisManifestMapper.toProfileEntry(profile);
+                    if (entry != null) {
+                        entries.add(entry);
+                    }
+                }
+                if (entries.isEmpty()) {
+                    throw new GmlApiException(502, "catalog_empty",
+                            "The Vestalis backend returned no usable profiles");
+                }
+                payload.profiles = entries;
+                Loaded<GmlModels.CatalogPayload> loaded = new Loaded<>(payload, false, Instant.now());
+                catalog = loaded;
+                lastCatalogFetch = Instant.now();
+                writeValueCache("vestalis-catalog.json", payload);
+                return loaded;
+            } catch (RuntimeException e) {
+                Loaded<GmlModels.CatalogPayload> stale = readValueCache("vestalis-catalog.json",
+                        GmlModels.CatalogPayload.class);
+                if (stale != null && withinFallbackWindow(stale)) {
+                    catalog = stale;
+                    return stale;
+                }
+                throw propagate(e);
+            }
+        }, Executor.api());
+    }
+
+    private CompletableFuture<Loaded<GmlModels.ManifestPayload>> vestalisManifest(String slug, boolean force,
+                                                                                   CancellationToken token) {
+        return CompletableFuture.supplyAsync(() -> {
+            String key = slug == null ? "" : slug;
+            Loaded<GmlModels.ManifestPayload> current = manifests.get(key);
+            if (!force && current != null && fresh(current)) {
+                return current;
+            }
+            String cacheName = "vestalis-manifest-" + IO.safeFileName(key) + ".json";
+            if (!force) {
+                Loaded<GmlModels.ManifestPayload> disk = readValueCache(cacheName, GmlModels.ManifestPayload.class);
+                if (disk != null && fresh(disk)) {
+                    manifests.put(key, disk);
+                    return disk;
+                }
+            }
+            try {
+                String access = api.tokenSource() == null ? null : api.tokenSource().accessToken();
+                String userName = api.tokenSource() == null ? "" : api.tokenSource().login();
+                String userUuid = api.tokenSource() == null ? "" : api.tokenSource().userUuid();
+                if (access == null || access.isBlank()) {
+                    throw new GmlApiException(401, "not_signed_in", "Sign in before loading Vestalis profiles");
+                }
+                if (userName == null || userName.isBlank() || userUuid == null || userUuid.isBlank()) {
+                    throw new GmlApiException(401, "profile_identity_missing",
+                            "Sign in again so the profile login and UUID can be sent to Vestalis");
+                }
+                if (key.isBlank()) {
+                    throw new GmlApiException(404, "profile_not_found", "No Vestalis profile is selected");
+                }
+                GmlModels.VestalisProfileInfoRequest request = new GmlModels.VestalisProfileInfoRequest();
+                request.isFullScreen = profileInfoOptions.fullscreen();
+                request.osArchitecture = profileInfoOptions.osArchitecture();
+                request.osType = profileInfoOptions.osType();
+                request.profileName = key;
+                request.ramSize = profileInfoOptions.ramSizeMb();
+                request.userAccessToken = access;
+                request.userName = userName;
+                request.userUuid = userUuid;
+                request.windowHeight = profileInfoOptions.windowHeight();
+                request.windowWidth = profileInfoOptions.windowWidth();
+                GmlModels.Envelope<GmlModels.VestalisProfileInfo> envelope = api
+                        .<GmlModels.Envelope<GmlModels.VestalisProfileInfo>>postRawAuthorization(
+                                api.endpoints().profileInfo(), request, VESTALIS_PROFILE_INFO_TYPE, token).join();
+                GmlModels.VestalisProfileInfo info = envelopeData(envelope);
+                if (info == null) {
+                    throw new GmlApiException(502, "manifest_empty",
+                            "The Vestalis backend returned an empty profile info");
+                }
+                if (info.profileName == null || info.profileName.isBlank()) {
+                    info.profileName = key;
+                }
+                GmlModels.ManifestPayload payload = VestalisManifestMapper.toManifest(key, info);
+                Loaded<GmlModels.ManifestPayload> loaded = new Loaded<>(payload, false, Instant.now());
+                manifests.put(key, loaded);
+                writeValueCache(cacheName, payload);
+                return loaded;
+            } catch (RuntimeException e) {
+                Loaded<GmlModels.ManifestPayload> stale = readValueCache(cacheName, GmlModels.ManifestPayload.class);
+                if (stale != null && withinFallbackWindow(stale)) {
+                    manifests.put(key, stale);
+                    return stale;
+                }
+                throw propagate(e);
+            }
+        }, Executor.api());
+    }
+
     public CompletableFuture<Loaded<GmlModels.ManifestPayload>> manifest(String slug, boolean force, CancellationToken token) {
+        if (vestalisMode) {
+            return vestalisManifest(slug, force, token);
+        }
         return CompletableFuture.supplyAsync(() -> {
             String key = slug == null ? "" : slug;
             Loaded<GmlModels.ManifestPayload> current = manifests.get(key);
@@ -213,6 +375,11 @@ public final class ManifestService {
     }
 
     private static <T> T payload(GmlModels.Envelope<GmlModels.SignedData<T>> envelope) {
+        GmlModels.SignedData<T> data = envelopeData(envelope);
+        return data == null ? null : data.payload;
+    }
+
+    private static <T> T envelopeData(GmlModels.Envelope<T> envelope) {
         if (envelope == null) {
             return null;
         }
@@ -227,7 +394,7 @@ public final class ManifestService {
                     "envelope_" + envelope.status.toLowerCase(java.util.Locale.ROOT),
                     envelope.message == null || envelope.message.isBlank() ? "GML envelope rejected" : envelope.message);
         }
-        return envelope.data == null ? null : envelope.data.payload;
+        return envelope.data;
     }
 
     private static boolean fresh(Loaded<?> loaded) {
@@ -300,13 +467,37 @@ public final class ManifestService {
     }
 
     private void writeCache(String name, Object envelope) {
+        writeValueCache(name, envelope);
+    }
+
+    private void writeValueCache(String name, Object value) {
         if (!cacheEnabled) {
             return;
         }
         try {
-            IO.atomicWriteString(cacheDir.resolve(name), Json.PRETTY.toJson(envelope));
+            IO.atomicWriteString(cacheDir.resolve(name), Json.PRETTY.toJson(value));
         } catch (IOException ignored) {
             // Cache failures must not break a successful network response.
+        }
+    }
+
+    private <T> Loaded<T> readValueCache(String name, Type type) {
+        if (!cacheEnabled) {
+            return null;
+        }
+        Path file = cacheDir.resolve(name);
+        try {
+            if (!Files.isRegularFile(file)) {
+                return null;
+            }
+            String text = Files.readString(file, StandardCharsets.UTF_8);
+            T value = Json.fromJson(text, type);
+            if (value == null) {
+                return null;
+            }
+            return new Loaded<>(value, true, Files.getLastModifiedTime(file).toInstant());
+        } catch (Exception e) {
+            return null;
         }
     }
 

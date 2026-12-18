@@ -40,6 +40,16 @@ public final class GmlBridgeConfig {
     public static final ModConfigSpec.ConfigValue<String> BASE_URL;
     public static final ModConfigSpec.ConfigValue<String> API_V1_PREFIX;
     public static final ModConfigSpec.ConfigValue<String> API_V2_PREFIX;
+    public static final ModConfigSpec.ConfigValue<String> CATALOG_MODE;
+    public static final ModConfigSpec.ConfigValue<String> PROFILE_LIST_PATH;
+    public static final ModConfigSpec.ConfigValue<String> PROFILE_INFO_PATH;
+    public static final ModConfigSpec.ConfigValue<String> PROFILE_FILE_PATH;
+    public static final ModConfigSpec.ConfigValue<String> PROFILE_INFO_OS_TYPE;
+    public static final ModConfigSpec.ConfigValue<String> PROFILE_INFO_OS_ARCHITECTURE;
+    public static final ModConfigSpec.IntValue PROFILE_INFO_RAM_MB;
+    public static final ModConfigSpec.IntValue PROFILE_INFO_WINDOW_WIDTH;
+    public static final ModConfigSpec.IntValue PROFILE_INFO_WINDOW_HEIGHT;
+    public static final ModConfigSpec.BooleanValue PROFILE_INFO_FULLSCREEN;
     public static final ModConfigSpec.IntValue LAUNCHER_REVISION;
     public static final ModConfigSpec.ConfigValue<String> LAUNCHER_CHANNEL;
     public static final ModConfigSpec.ConfigValue<String> LAUNCHER_VERSION;
@@ -195,6 +205,26 @@ public final class GmlBridgeConfig {
                 "GML backend root URL. Use https unless you are testing a local deployment.");
         API_V1_PREFIX = str("backend", "apiV1Prefix", "/api/v1/launcher", "Prefix for GML v1 launcher endpoints.");
         API_V2_PREFIX = str("backend", "apiV2Prefix", "/api/v2/launcher", "Prefix for GML v2 catalog/manifest endpoints.");
+        CATALOG_MODE = str("backend", "catalogMode", "gml",
+                "gml or vestalis. Vestalis loads profiles from /api/v1/profiles and /api/v1/profiles/info.");
+        PROFILE_LIST_PATH = str("backend", "profileListPath", "/api/v1/profiles",
+                "Vestalis profile list endpoint path or absolute URL.");
+        PROFILE_INFO_PATH = str("backend", "profileInfoPath", "/api/v1/profiles/info",
+                "Vestalis profile info (file manifest) endpoint path or absolute URL.");
+        PROFILE_FILE_PATH = str("backend", "profileFilePath", "/api/v1/file/{sourceId}",
+                "Vestalis file download template. Placeholders: {sourceId}, {hash}, {baseUrl}.");
+        PROFILE_INFO_OS_TYPE = str("backend", "profileInfoOsType", "3",
+                "osType value sent to Vestalis /profiles/info (Windows Launcher sends 3).");
+        PROFILE_INFO_OS_ARCHITECTURE = str("backend", "profileInfoOsArchitecture", "64",
+                "osArchitecture value sent to Vestalis /profiles/info (64-bit).");
+        PROFILE_INFO_RAM_MB = intRange("backend", "profileInfoRamMb", 8192, 512, 1_048_576,
+                "ramSize value sent to Vestalis /profiles/info.");
+        PROFILE_INFO_WINDOW_WIDTH = intRange("backend", "profileInfoWindowWidth", 900, 1, 16384,
+                "windowWidth value sent to Vestalis /profiles/info.");
+        PROFILE_INFO_WINDOW_HEIGHT = intRange("backend", "profileInfoWindowHeight", 600, 1, 16384,
+                "windowHeight value sent to Vestalis /profiles/info.");
+        PROFILE_INFO_FULLSCREEN = bool("backend", "profileInfoFullscreen", false,
+                "isFullScreen value sent to Vestalis /profiles/info.");
         LAUNCHER_REVISION = intRange("backend", "launcherRevision", 8, 1, 100000,
                 "Value sent in X-GML-Launcher-Revision.");
         LAUNCHER_CHANNEL = str("backend", "launcherChannel", "stable", "Value sent in X-GML-Launcher-Channel.");
@@ -315,8 +345,9 @@ public final class GmlBridgeConfig {
         INCLUDE_GLOBS = stringList("downloads", "includeGlobs", List.of(), "Only matching relative paths are downloaded. Empty means all.");
         EXCLUDE_GLOBS = stringList("downloads", "excludeGlobs", List.of(), "Relative paths excluded from downloads.");
         CONCURRENCY = intRange("downloads", "concurrency", 8, 1, 32, "Parallel file downloads.");
-        VERIFY_HASHES = bool("downloads", "verifyHashes", true, "Verify BLAKE3 hashes after download.");
-        HASH_ALGORITHM = str("downloads", "hashAlgorithm", "blake3-256", "blake3-256, sha-256 or disabled.");
+        VERIFY_HASHES = bool("downloads", "verifyHashes", true, "Verify manifest hashes after download.");
+        HASH_ALGORITHM = str("downloads", "hashAlgorithm", "blake3-256",
+                "blake3-256, sha-256, sha-1 or disabled. Vestalis manifests use sha-1.");
         RESUME_DOWNLOADS = bool("downloads", "resumeDownloads", true, "Resume incomplete .part files using Range requests.");
         PART_FILE_SUFFIX = str("downloads", "partFileSuffix", ".part", "Suffix for incomplete downloads.");
         ZIP_ENABLED = bool("downloads", "zipEnabled", true, "Create a ZIP after downloading.");
@@ -449,6 +480,11 @@ public final class GmlBridgeConfig {
 
     public static String apiV2Prefix() {
         return ConfigValidator.sanitizePath(API_V2_PREFIX.get(), "/api/v2/launcher");
+    }
+
+    public static String catalogMode() {
+        String value = CATALOG_MODE.get();
+        return value != null && value.trim().equalsIgnoreCase("vestalis") ? "vestalis" : "gml";
     }
 
     public static String authMode() {

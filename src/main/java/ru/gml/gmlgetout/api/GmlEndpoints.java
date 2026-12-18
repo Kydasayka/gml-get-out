@@ -8,6 +8,7 @@ import java.net.URISyntaxException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -38,7 +39,11 @@ public final class GmlEndpoints {
             String profileTexturesPath,
             String profileCapePath,
             Map<String, String> customHeaders,
-            Map<String, String> customQueryParams
+            Map<String, String> customQueryParams,
+            String catalogMode,
+            String profileListPath,
+            String profileInfoPath,
+            String profileFilePath
     ) {
         public Settings {
             Objects.requireNonNull(baseUrl, "baseUrl");
@@ -47,6 +52,29 @@ public final class GmlEndpoints {
             }
             customHeaders = customHeaders == null ? Map.of() : Map.copyOf(customHeaders);
             customQueryParams = customQueryParams == null ? Map.of() : Map.copyOf(customQueryParams);
+            catalogMode = catalogMode == null || catalogMode.isBlank() ? "gml"
+                    : catalogMode.trim().toLowerCase(Locale.ROOT);
+            profileListPath = profileListPath == null || profileListPath.isBlank()
+                    ? "/api/v1/profiles" : profileListPath.trim();
+            profileInfoPath = profileInfoPath == null || profileInfoPath.isBlank()
+                    ? "/api/v1/profiles/info" : profileInfoPath.trim();
+            profileFilePath = profileFilePath == null || profileFilePath.isBlank()
+                    ? "/api/v1/file/{sourceId}" : profileFilePath.trim();
+        }
+
+        /** Backwards-compatible constructor for the original GML endpoint settings. */
+        public Settings(String baseUrl, String apiV1Prefix, String apiV2Prefix, int launcherRevision,
+                        String launcherChannel, String launcherVersion, String userAgent, String rid,
+                        String loginPath, String sessionPath, String refreshChallengePath,
+                        String refreshVerifyPath, String proofChallengePath, String gameSessionPath,
+                        String runtimeHeartbeatPath, String logoutPath, String devicesPath,
+                        String authlibUpstreamUrl, String profileTexturesPath, String profileCapePath,
+                        Map<String, String> customHeaders, Map<String, String> customQueryParams) {
+            this(baseUrl, apiV1Prefix, apiV2Prefix, launcherRevision, launcherChannel, launcherVersion,
+                    userAgent, rid, loginPath, sessionPath, refreshChallengePath, refreshVerifyPath,
+                    proofChallengePath, gameSessionPath, runtimeHeartbeatPath, logoutPath, devicesPath,
+                    authlibUpstreamUrl, profileTexturesPath, profileCapePath, customHeaders, customQueryParams,
+                    "gml", "/api/v1/profiles", "/api/v1/profiles/info", "/api/v1/file/{sourceId}");
         }
     }
 
@@ -79,7 +107,11 @@ public final class GmlEndpoints {
                 GmlBridgeConfig.PROFILE_TEXTURES_PATH.get(),
                 GmlBridgeConfig.PROFILE_CAPE_PATH.get(),
                 GmlBridgeConfig.customHeaders(),
-                GmlBridgeConfig.customQueryParams()
+                GmlBridgeConfig.customQueryParams(),
+                GmlBridgeConfig.catalogMode(),
+                GmlBridgeConfig.PROFILE_LIST_PATH.get(),
+                GmlBridgeConfig.PROFILE_INFO_PATH.get(),
+                GmlBridgeConfig.PROFILE_FILE_PATH.get()
         ));
     }
 
@@ -143,11 +175,39 @@ public final class GmlEndpoints {
     }
 
     public URI file(String slug, String sourceId, String manifestId) {
+        if (vestalisCatalog()) {
+            return profileFile(sourceId);
+        }
         Map<String, String> query = new LinkedHashMap<>();
         if (manifestId != null && !manifestId.isBlank()) {
             query.put("manifestId", manifestId);
         }
         return withQuery(apiV2("/profiles/" + encode(slug) + "/files/" + encode(sourceId)), query);
+    }
+
+    public String catalogMode() {
+        return settings.catalogMode();
+    }
+
+    public boolean vestalisCatalog() {
+        return "vestalis".equals(settings.catalogMode());
+    }
+
+    public URI profileList() {
+        return configured(settings.profileListPath());
+    }
+
+    public URI profileInfo() {
+        return configured(settings.profileInfoPath());
+    }
+
+    public URI profileFile(String sourceId) {
+        String encoded = encode(sourceId);
+        String expanded = settings.profileFilePath()
+                .replace("{baseUrl}", baseUrl())
+                .replace("{sourceId}", encoded)
+                .replace("{hash}", encoded);
+        return configured(expanded);
     }
 
     public URI artwork(String slug, String revision, String role, String hash) {

@@ -17,6 +17,7 @@ import java.util.Map;
 public final class ModIconCache {
     private final Map<String, ResourceLocation> textures = new LinkedHashMap<>(32, 0.75f, true);
     private final Map<String, Boolean> loading = new java.util.HashMap<>();
+    private final java.util.Set<String> unavailable = new java.util.HashSet<>();
     private final int maxEntries;
 
     public ModIconCache(int maxEntries) {
@@ -31,11 +32,15 @@ public final class ModIconCache {
         if (existing != null) {
             return existing;
         }
+        if (unavailable.contains(sourceId)) {
+            return null;
+        }
         if (loading.putIfAbsent(sourceId, true) == null) {
             GmlBridge.get().catalog().icon(view, sourceId, CancellationToken.none()).whenComplete((bytes, error) ->
                     Minecraft.getInstance().execute(() -> {
                         loading.remove(sourceId);
                         if (error != null || bytes == null || bytes.length == 0) {
+                            unavailable.add(sourceId);
                             return;
                         }
                         try {
@@ -53,6 +58,7 @@ public final class ModIconCache {
                                 }
                             }
                         } catch (Exception ignored) {
+                            unavailable.add(sourceId);
                         }
                     }));
         }

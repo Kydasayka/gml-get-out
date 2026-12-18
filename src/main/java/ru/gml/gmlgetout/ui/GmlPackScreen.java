@@ -234,10 +234,6 @@ public final class GmlPackScreen extends GmlScreen {
             setStatus(Component.translatable("gmlgetout.pack.no_preset").getString(), Ui.COLOR_WARN);
             return;
         }
-        if (!GmlBridgeConfig.REQUIRE_GAME_SESSION.get()) {
-            setStatus(Component.translatable("gmlgetout.pack.no_catalog").getString(), Ui.COLOR_WARN);
-            return;
-        }
         if (loading) {
             return;
         }
@@ -252,8 +248,12 @@ public final class GmlPackScreen extends GmlScreen {
             GmlBridge.get().catalog().index(loaded);
             GmlBridge.get().session().setView(loaded);
             enabledOptional = GmlBridge.get().selections().enabled(loaded);
+            String algorithm = loaded.hashAlgorithm();
+            if (algorithm == null || algorithm.isBlank()) {
+                algorithm = GmlBridgeConfig.hashAlgorithm();
+            }
             return GmlBridge.get().scanner().scan(GmlBridge.get().gameDir(), true, token,
-                            HashVerifier.forAlgorithm(GmlBridgeConfig.hashAlgorithm()))
+                            HashVerifier.forAlgorithm(algorithm))
                     .thenApply(files -> {
                         localFiles = files;
                         comparison = PackComparator.compare(loaded, files, enabledOptional, true, true,

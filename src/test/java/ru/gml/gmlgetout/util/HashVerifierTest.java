@@ -30,6 +30,16 @@ class HashVerifierTest {
     }
 
     @Test
+    void sha1MatchesKnownVectorAndAliases() {
+        assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d",
+                HashVerifier.sha1().hex("abc".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d",
+                HashVerifier.forAlgorithm("sha-1").hex("abc".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d",
+                HashVerifier.forAlgorithm("sha1").hex("abc".getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
     void disabledVerifierNeverRejects() {
         assertTrue(HashVerifier.disabled().verify(new byte[]{1}, "definitely-wrong"));
         assertTrue(HashVerifier.disabled().isDisabled());

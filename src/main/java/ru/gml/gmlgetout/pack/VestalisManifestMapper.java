@@ -1,0 +1,188 @@
+package ru.gml.gmlgetout.pack;
+
+import ru.gml.gmlgetout.api.GmlModels;
+import ru.gml.gmlgetout.util.HashVerifier;
+import ru.gml.gmlgetout.util.TimeFormat;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Converts the Vestalis Launcher profile list and profile info payloads into the same pure catalog/manifest models
+ * used by the GML pack screens and downloader. Vestalis profile files are mapped to
+ * {@code data/profiles/<profile>/<relative>} so existing mode filters (mods-only, profile-only) keep working, while
+ * shared launcher files stay under {@code shared data/...}.
+ */
+public final class VestalisManifestMapper {
+    public static final String HASH_ALGORITHM = "sha-1";
+    private static final String PROFILE_PREFIX = "data/profiles/";
+
+    private VestalisManifestMapper() {
+    }
+
+    public static GmlModels.ProfileEntry toProfileEntry(GmlModels.VestalisProfile source) {
+        if (source == null || source.name == null || source.name.isBlank()) {
+            return null;
+        }
+        GmlModels.ProfileEntry entry = new GmlModels.ProfileEntry();
+        entry.profileSlug = source.name.trim();
+        entry.displayName = source.displayName == null || source.displayName.isBlank()
+                ? entry.profileSlug : source.displayName.trim();
+        entry.description = source.description == null ? "" : source.description;
+        entry.enabled = source.isEnabled;
+        entry.minecraftVersion = source.gameVersion;
+        entry.loader = loaderName(source.launchVersion, source.loader);
+        entry.loaderVersion = loaderVersion(source.launchVersion);
+        entry.recommendedRam = source.recommendedRam;
+        entry.generatedAt = source.createDate;
+        return entry;
+    }
+
+    public static GmlModels.ManifestPayload toManifest(String slug, GmlModels.VestalisProfileInfo info) {
+        if (slug == null || slug.isBlank()) {
+            throw new IllegalArgumentException("Vestalis profile name is required");
+        }
+        if (info == null) {
+            throw new IllegalArgumentException("Vestalis profile info is empty");
+        }
+        String profileSlug = slug.trim();
+        String profileName = info.profileName == null || info.profileName.isBlank()
+                ? profileSlug : info.profileName.trim();
+        GmlModels.ManifestPayload manifest = new GmlModels.ManifestPayload();
+        manifest.schemaVersion = 1;
+        manifest.profileSlug = profileSlug;
+        manifest.profileName = info.displayName == null || info.displayName.isBlank()
+                ? profileName : info.displayName.trim();
+        manifest.generatedAt = TimeFormat.nowIso();
+
+        String profileRoot = normalizeRoot(info.releativePath);
+        if (profileRoot.isEmpty()) {
+            profileRoot = normalizeRoot("game data/" + profileName);
+        }
+        List<GmlModels.ManifestFile> files = mapFiles(profileSlug, profileRoot, info.files);
+        manifest.files = files;
+
+        String digest = digest(profileSlug, info, files);
+        manifest.revision = digest.substring(0, 12);
+        manifest.manifestId = "vestalis-" + profileSlug + "-" + digest.substring(0, 16);
+
+        GmlModels.ProfileSettings settings = new GmlModels.ProfileSettings();
+        settings.description = info.description == null ? "" : info.description;
+        settings.minecraftVersion = info.minecraftVersion;
+        settings.loader = loaderName(info.launchVersion, info.loader);
+        settings.loaderVersion = loaderVersion(info.launchVersion);
+        settings.recommendedRam = info.recommendedRam;
+        settings.enabled = true;
+        manifest.profileSettings = settings;
+        return manifest;
+    }
+
+    static List<GmlModels.ManifestFile> mapFiles(String slug, String profileRoot, List<GmlModels.VestalisFile> source) {
+        Map<String, GmlModels.ManifestFile> unique = new LinkedHashMap<>();
+        if (source != null) {
+            for (GmlModels.VestalisFile raw : source) {
+                if (raw == null) {
+                    continue;
+                }
+                String manifestPath = mapPath(slug, profileRoot, raw.directory);
+                if (manifestPath == null || manifestPath.isBlank() || unique.containsKey(manifestPath.toLowerCase(Locale.ROOT))) {
+                    continue;
+                }
+                String hash = raw.hash == null ? "" : raw.hash.trim().toLowerCase(Locale.ROOT);
+                GmlModels.ManifestFile file = new GmlModels.ManifestFile();
+                file.path = manifestPath;
+                file.size = Math.max(0L, raw.size);
+                file.hashAlgorithm = HASH_ALGORITHM;
+                file.hash = hash;
+                file.sourceId = hash;
+                file.policy = "required";
+                unique.put(manifestPath.toLowerCase(Locale.ROOT), file);
+            }
+        }
+        List<GmlModels.ManifestFile> files = new ArrayList<>(unique.values());
+        files.sort(Comparator.comparing(file -> file.path, String.CASE_INSENSITIVE_ORDER));
+        return files;
+    }
+
+    static String mapPath(String slug, String profileRoot, String rawDirectory) {
+        String directory = normalizeRelative(rawDirectory);
+        if (directory.isEmpty()) {
+            return null;
+        }
+        String root = normalizeRoot(profileRoot);
+        if (!root.isEmpty() && directory.equals(root)) {
+            return null;
+        }
+        if (!root.isEmpty() && directory.startsWith(root + "/")) {
+            String relative = directory.substring(root.length() + 1);
+            relative = normalizeRelative(relative);
+            if (relative.isEmpty()) {
+                return null;
+            }
+            return PROFILE_PREFIX + slug + "/" + relative;
+        }
+        return directory;
+    }
+
+    private static String normalizeRoot(String value) {
+        String normalized = normalizeRelative(value);
+        return normalized;
+    }
+
+    private static String normalizeRelative(String value) {
+        if (value == null) {
+            return "";
+        }
+        String normalized = value.replace('\\', '/');
+        List<String> segments = new ArrayList<>();
+        for (String segment : normalized.split("/")) {
+            if (segment.isEmpty() || segment.equals(".")) {
+                continue;
+            }
+            if (segment.equals("..") || segment.indexOf('\0') >= 0) {
+                return "";
+            }
+            segments.add(segment);
+        }
+        return String.join("/", segments);
+    }
+
+    private static String digest(String slug, GmlModels.VestalisProfileInfo info, List<GmlModels.ManifestFile> files) {
+        StringBuilder builder = new StringBuilder();
+        builder.append(slug).append('\n')
+                .append(nullSafe(info.minecraftVersion)).append('\n')
+                .append(nullSafe(info.clientVersion)).append('\n')
+                .append(nullSafe(info.launchVersion)).append('\n')
+                .append(normalizeRoot(info.releativePath)).append('\n');
+        for (GmlModels.ManifestFile file : files) {
+            builder.append(file.path).append('\t')
+                    .append(file.size).append('\t')
+                    .append(nullSafe(file.hash)).append('\n');
+        }
+        return HashVerifier.sha256().hex(builder.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String loaderName(String launchVersion, int numericLoader) {
+        String prefix = launchVersion == null ? "" : launchVersion.trim();
+        int dash = prefix.indexOf('-');
+        if (dash > 0) {
+            return prefix.substring(0, dash);
+        }
+        return numericLoader >= 0 ? String.valueOf(numericLoader) : "";
+    }
+
+    private static String loaderVersion(String launchVersion) {
+        String value = launchVersion == null ? "" : launchVersion.trim();
+        int dash = value.indexOf('-');
+        return dash >= 0 && dash + 1 < value.length() ? value.substring(dash + 1) : "";
+    }
+
+    private static String nullSafe(String value) {
+        return value == null ? "" : value;
+    }
+}

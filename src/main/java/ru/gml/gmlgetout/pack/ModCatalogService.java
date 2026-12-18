@@ -84,7 +84,7 @@ public final class ModCatalogService {
     }
 
     public CompletableFuture<byte[]> icon(ManifestView view, String sourceId, CancellationToken token) {
-        if (view == null || sourceId == null || sourceId.isBlank()) {
+        if (api.endpoints().vestalisCatalog() || view == null || sourceId == null || sourceId.isBlank()) {
             return CompletableFuture.completedFuture(new byte[0]);
         }
         String key = HashVerifier.blake3().hex((view.manifestId() + "|" + sourceId)

@@ -82,4 +82,26 @@ class GmlEndpointsTest {
         assertEquals("osx-x64", Platform.MACOS_X64.rid());
         assertEquals("osx-arm64", Platform.MACOS_ARM64.rid());
     }
+
+    @Test
+    void vestalisCatalogEndpointsAndFileTemplate() {
+        GmlEndpoints endpoints = new GmlEndpoints(new GmlEndpoints.Settings(
+                "https://vestalis.example", "/api/v1", "/api/v1", 8, "stable", "2026.12.4",
+                "Vestalis-Launcher-Rust/2026.12.4", "win-x64",
+                "/api/v1/integrations/auth/signin", "/api/v1/integrations/auth/checkToken",
+                "/refresh/challenge", "/refresh/verify", "/proof/challenge", "/game-session", "/heartbeat",
+                "/logout", "/devices", "{baseUrl}/api/v1/integrations/authlib/minecraft",
+                "/api/v1/media/skin/{uuid}", "/api/v1/media/cape/{uuid}", Map.of(), Map.of(),
+                "vestalis", "/api/v1/profiles", "/api/v1/profiles/info", "/api/v1/file/{sourceId}"));
+        assertTrue(endpoints.vestalisCatalog());
+        assertEquals(URI.create("https://vestalis.example/api/v1/profiles"), endpoints.profileList());
+        assertEquals(URI.create("https://vestalis.example/api/v1/profiles/info"), endpoints.profileInfo());
+        assertEquals(URI.create("https://vestalis.example/api/v1/file/a9993e3647"),
+                endpoints.file("Aeronautics", "a9993e3647", "unused"));
+        assertEquals(URI.create("https://vestalis.example/api/v1/file/src%20id"),
+                endpoints.profileFile("src id"));
+        assertFalse(endpoints().vestalisCatalog());
+        assertEquals(URI.create("https://gml.example/api/v2/launcher/profiles/demo/files/src?client=gmlgetout"),
+                endpoints().file("demo", "src", null));
+    }
 }

@@ -89,6 +89,7 @@ public interface HashVerifier {
         return switch (normalized) {
             case "blake3", "blake3-256", "b3" -> blake3();
             case "sha-256", "sha256" -> sha256();
+            case "sha-1", "sha1" -> sha1();
             case "disabled", "none", "off" -> disabled();
             default -> blake3();
         };
@@ -100,6 +101,10 @@ public interface HashVerifier {
 
     static HashVerifier sha256() {
         return Sha256Verifier.INSTANCE;
+    }
+
+    static HashVerifier sha1() {
+        return Sha1Verifier.INSTANCE;
     }
 
     static HashVerifier disabled() {
@@ -214,6 +219,63 @@ public interface HashVerifier {
                 return MessageDigest.getInstance("SHA-256");
             } catch (NoSuchAlgorithmException e) {
                 throw new IllegalStateException("SHA-256 is unavailable", e);
+            }
+        }
+    }
+
+    final class Sha1Verifier implements HashVerifier {
+        private static final Sha1Verifier INSTANCE = new Sha1Verifier();
+
+        @Override
+        public String algorithm() {
+            return "sha-1";
+        }
+
+        @Override
+        public byte[] digest(byte[] data) {
+            return messageDigest().digest(data);
+        }
+
+        @Override
+        public byte[] digest(InputStream input, long maxBytes) throws IOException {
+            Hasher hasher = newHasher();
+            byte[] buffer = new byte[64 * 1024];
+            long total = 0;
+            int read;
+            while ((read = input.read(buffer)) >= 0) {
+                if (read == 0) {
+                    continue;
+                }
+                total += read;
+                if (maxBytes > 0 && total > maxBytes) {
+                    throw new IOException("Stream exceeds limit of " + maxBytes + " bytes");
+                }
+                hasher.update(buffer, 0, read);
+            }
+            return hasher.digest();
+        }
+
+        @Override
+        public Hasher newHasher() {
+            MessageDigest digest = messageDigest();
+            return new Hasher() {
+                @Override
+                public void update(byte[] data, int offset, int length) {
+                    digest.update(data, offset, length);
+                }
+
+                @Override
+                public byte[] digest() {
+                    return digest.digest();
+                }
+            };
+        }
+
+        private static MessageDigest messageDigest() {
+            try {
+                return MessageDigest.getInstance("SHA-1");
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-1 is unavailable", e);
             }
         }
     }

@@ -50,7 +50,13 @@ HMAC-подпись `X-Client-Signature`, authlib-мост, скины и заг
   - поля тела логина доступны в шаблоне подписи.
 - Встроенный редактор `packets.json` с проверкой JSON и тестом подписи.
 - Готовый пресет **Vestalis (18.12.2026)**: вход `signin`, сессия `checkToken`, `X-Client-Signature` v3
-  (HMAC-SHA256, HEX-ключ), authlib через access token и без GML game-session.
+  (HMAC-SHA256, HEX-ключ), authlib через access token, каталог сборок Vestalis и без GML game-session.
+- Добавлена поддержка каталога и манифеста сборок Vestalis: `backend.catalogMode=vestalis`, список профилей
+  `/api/v1/profiles`, файлы профиля `/api/v1/profiles/info`, выбор сборки на экране **Сервер**, сравнение/установка
+  модов и загрузка по режимам, SHA-1-проверка файлов и скачивание с `/api/v1/file/{sourceId}`.
+- Добавлена настройка `backend.profileInfo*` для параметров запроса `/api/v1/profiles/info` и маршруты
+  `backend.profileListPath` / `backend.profileInfoPath` / `backend.profileFilePath`.
+- В `packets.json`/логах добавлено маскирование поля `userAccessToken`.
 - Кастомный запрос сессии (`session` в `packets.json`), `saltEncoding=hex`, опция `authlib.requireGameSession`
   и подпись запросов authlib-прокси.
 - Исправлено наложение подписей `TOTP / Access token`.
@@ -95,4 +101,5 @@ Mojang Studios / Microsoft. NeoForge — отдельный проект.
 - Browser PKCE остаётся заготовкой.
 - `responseMap` применяется к логину; refresh/session ожидают стандартные поля GML.
 - Один активный пресет за раз.
+- У Vestalis нет GML game-session/heartbeat: вход на сервер идёт через authlib по access token.
 - Мод не обходит античит, баны, авторизацию или правила серверов.

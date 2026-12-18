@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VestalisPresetTest {
@@ -41,6 +42,14 @@ class VestalisPresetTest {
         assertEquals("vestalis", preset.values().get("auth.hwidMode").getAsString());
         assertFalse(preset.values().get("authlib.requireGameSession").getAsBoolean());
         assertEquals("none", preset.values().get("authlib.skinSource").getAsString());
+        assertEquals("vestalis", preset.values().get("backend.catalogMode").getAsString());
+        assertEquals("/api/v1/profiles", preset.values().get("backend.profileListPath").getAsString());
+        assertEquals("/api/v1/profiles/info", preset.values().get("backend.profileInfoPath").getAsString());
+        assertEquals("/api/v1/file/{sourceId}", preset.values().get("backend.profileFilePath").getAsString());
+        assertEquals("3", preset.values().get("backend.profileInfoOsType").getAsString());
+        assertEquals("64", preset.values().get("backend.profileInfoOsArchitecture").getAsString());
+        assertEquals("mods-only", preset.values().get("downloads.defaultMode").getAsString());
+        assertEquals("sha-1", preset.values().get("downloads.hashAlgorithm").getAsString());
         assertTrue(preset.reset());
     }
 
@@ -85,6 +94,25 @@ class VestalisPresetTest {
                 """));
         assertEquals("token-1", mappedSession.get("accessToken").getAsString());
         assertEquals("Kydasay", mappedSession.get("login").getAsString());
+    }
+
+    @Test
+    void presetSignatureKeepsRawAuthorizationForProfileInfo() {
+        PacketRules rules = PacketRules.fromJson(preset().packets());
+        java.net.URI uri = java.net.URI.create("https://gmlfr.vestalis.xyz/api/v1/profiles/info");
+        java.util.Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Authorization", "raw-profile-token");
+        headers.put("Accept", "application/json");
+        PacketRules.Decoration decoration = rules.decorate("POST", uri, headers,
+                "{\"profileName\":\"TEST\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8), "test-hwid");
+        assertEquals("raw-profile-token", decoration.headers().get("Authorization"));
+        assertEquals("*/*", decoration.headers().get("Accept"));
+        assertEquals("Vestalis-Launcher-Rust/2026.12.4 (OS: Windows 11 Pro; Arch: x86_64)",
+                decoration.headers().get("User-Agent"));
+        String signature = decoration.headers().get("X-Client-Signature");
+        assertNotNull(signature);
+        assertTrue(signature.startsWith("v3:"));
+        assertEquals(4, signature.split(":").length);
     }
 
     @Test

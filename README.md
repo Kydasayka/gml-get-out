@@ -502,6 +502,12 @@
 - заголовки как у `Vestalis-Launcher-Rust/2026.12.4`, лишние `X-GML-Launcher-*` подавляются;
 - HWID: режим `vestalis` — берёт `%LOCALAPPDATA%\Vestalis\Launcher\data\device.dat`, если он есть, иначе
   создаёт стабильный `<32 hex>-<32 hex>` в `config/gmlgetout/hwid-vestalis`;
+- каталог сборок (`backend.catalogMode=vestalis`): `GET /api/v1/profiles` даёт список профилей
+  (`Aeronautics`, `CreateYans6`, `TEST`), `POST /api/v1/profiles/info` — файлы выбранной сборки
+  (для этого запроса `Authorization` передаётся без префикса `Bearer`), скачивание идёт с
+  `/api/v1/file/{sourceId}` и проверяется по SHA-1 из манифеста;
+- профиль выбирается на экране **Сервер** (кнопка профиля) или в **Сборка**; сравнение,
+  установка модов и режимы загрузки `mods-only` / `profile-only` / `full-manifest` работают с файлами Vestalis;
 - authlib: `/api/v1/integrations/authlib/minecraft`, вход на сервер по access token без GML game-session;
 - `skinDomains` Vestalis, `autoRefresh=false`, `autoCreateGameSession=false`.
 
@@ -509,10 +515,12 @@
 authlib-сервер.
 
 > Токен Vestalis привязан к `X-HWID`. Не меняйте `hwidMode` между входом и запросами, иначе сервер вернёт
-> `Device binding mismatch`. По умолчанию пресет использует стабильный `real` HWID.
+> `Device binding mismatch`. По умолчанию пресет использует `hwidMode=vestalis` и стабильный HWID.
 >
-> Каталог сборок (`GmlPackScreen`) и GML game-session/heartbeat с Vestalis несовместимы: у Vestalis другой
-> `/api/v1/profiles` и нет GML game-session. Вход, сессия, скины и подключение через authlib работают.
+> GML game-session/heartbeat у Vestalis нет, поэтому пресет отключает их (`authlib.requireGameSession=false`) и
+> работает через access token. Каталог, манифест и загрузки при этом доступны; настройки каталога вынесены в
+> `backend.catalogMode`, `backend.profileListPath`, `backend.profileInfoPath`, `backend.profileFilePath` и
+> `backend.profileInfo*` и задаются пресетом.
 
 ---
 
@@ -546,8 +554,8 @@ authlib-сервер.
   refresh/logout, срок жизни токена, ошибки API.
 - **GmlPresetsScreen** — встроенные/локальные/удалённые пресеты, применение, экспорт, источники, обновления.
 - **GmlPacketsScreen** — редактор `packets.json`, проверка, тест подписи, форматирование, сброс.
-- **GmlServerScreen** — профиль, манифест, игровая сессия, быстрый вход, пресеты.
-- **GmlPackScreen** — установленные/манифест/сравнение, поиск, фильтры, иконки, опциональные компоненты.
+- **GmlServerScreen** — профиль (в том числе выбор сборки Vestalis из каталога), манифест, игровая сессия, быстрый вход, пресеты.
+- **GmlPackScreen** — установленные/манифест/сравнение, поиск, фильтры, иконки, опциональные компоненты, установка модов из выбранной сборки.
 - **GmlDownloadScreen** — папка, режим, платформа, опции ZIP, прогресс, отмена.
 - **GmlSettingsScreen** — все ключи конфига по категориям, пресеты, пакеты, export/import, проверка, runtime.
 - **GmlDebugScreen** — последние redacted HTTP-запросы, Copy as cURL, Retry, Clear.

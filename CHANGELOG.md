@@ -25,6 +25,16 @@
   - per-path rules with optional signature override.
 - Added the ready **Vestalis (18.12.2026)** preset from the Vestalis Launcher capture: signin, checkToken session,
   `X-Client-Signature` v3, authlib via access token and Vestalis skin domains.
+- Added Vestalis profile catalog and manifest support (`backend.catalogMode=vestalis`):
+  - `GET /api/v1/profiles` profile list and `POST /api/v1/profiles/info` file list, with the raw access token in
+    `Authorization` for `/profiles/info`;
+  - selectable Vestalis profiles (`Aeronautics`, `CreateYans6`, `TEST`) in the server screen;
+  - Vestalis file manifests in the pack compare/install screen and download modes;
+  - `/api/v1/file/{sourceId}` downloads verified with SHA-1;
+  - configurable `backend.profileListPath`, `backend.profileInfoPath`, `backend.profileFilePath` and
+    `backend.profileInfo*` request values;
+  - redaction of `userAccessToken` in logs and Copy as cURL.
+- Added SHA-1 support to `HashVerifier` for manifests that declare `sha-1`.
 - Added `hwidMode=vestalis`: reuses `%LOCALAPPDATA%\Vestalis\Launcher\data\device.dat` (or a stable
   `config/gmlgetout/hwid-vestalis`) because Vestalis binds its token to the exact X-HWID.
 - Added `authlib.requireGameSession` (default `true`) and optional authlib request signing for deployments where

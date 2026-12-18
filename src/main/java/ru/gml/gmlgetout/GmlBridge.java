@@ -147,7 +147,7 @@ public final class GmlBridge {
         auth = new GmlAuthService(api, tokenStore, machine);
         api.setRefreshHandler(this::refreshForApi);
         manifests = new ManifestService(api, GmlBridgeConfig.cacheDir(), GmlBridgeConfig.CACHE_ENABLED.get(),
-                GmlBridgeConfig.CACHE_MAX_AGE_MINUTES.get());
+                GmlBridgeConfig.CACHE_MAX_AGE_MINUTES.get(), profileInfoOptions());
         scanner = new LocalPackScanner();
         catalog = new ModCatalogService(api, GmlBridgeConfig.cacheDir().resolve("icons"),
                 GmlBridgeConfig.CACHE_MAX_AGE_MINUTES.get());
@@ -220,6 +220,20 @@ public final class GmlBridge {
                     public String hwid() {
                         GmlAuthService current = auth;
                         return current == null ? null : current.hwid();
+                    }
+
+                    @Override
+                    public String login() {
+                        GmlAuthService current = auth;
+                        TokenStore.StoredSession session = current == null ? null : current.current();
+                        return session == null || session.login == null ? "" : session.login;
+                    }
+
+                    @Override
+                    public String userUuid() {
+                        GmlAuthService current = auth;
+                        TokenStore.StoredSession session = current == null ? null : current.current();
+                        return session == null || session.userUuid == null ? "" : session.userUuid;
                     }
                 },
                 () -> refreshForApi(),
@@ -395,7 +409,7 @@ public final class GmlBridge {
             endpoints = newEndpoints;
             api = newApi;
             manifests = new ManifestService(api, GmlBridgeConfig.cacheDir(), GmlBridgeConfig.CACHE_ENABLED.get(),
-                    GmlBridgeConfig.CACHE_MAX_AGE_MINUTES.get());
+                    GmlBridgeConfig.CACHE_MAX_AGE_MINUTES.get(), profileInfoOptions());
             catalog = new ModCatalogService(api, GmlBridgeConfig.cacheDir().resolve("icons"),
                     GmlBridgeConfig.CACHE_MAX_AGE_MINUTES.get());
             downloads = new PackDownloadService(api, scanner);
@@ -540,6 +554,18 @@ public final class GmlBridge {
 
     public boolean authlibWasEarly() {
         return authlibWasEarly;
+    }
+
+    private static ManifestService.ProfileInfoOptions profileInfoOptions() {
+        String osType = GmlBridgeConfig.PROFILE_INFO_OS_TYPE.get();
+        String osArchitecture = GmlBridgeConfig.PROFILE_INFO_OS_ARCHITECTURE.get();
+        return new ManifestService.ProfileInfoOptions(
+                osType == null || osType.isBlank() ? "3" : osType.trim(),
+                osArchitecture == null || osArchitecture.isBlank() ? "64" : osArchitecture.trim(),
+                GmlBridgeConfig.PROFILE_INFO_RAM_MB.get(),
+                GmlBridgeConfig.PROFILE_INFO_WINDOW_WIDTH.get(),
+                GmlBridgeConfig.PROFILE_INFO_WINDOW_HEIGHT.get(),
+                GmlBridgeConfig.PROFILE_INFO_FULLSCREEN.get());
     }
 
     public Path gameDir() {

@@ -220,6 +220,7 @@ public final class GmlDownloadScreen extends GmlScreen {
         request.includeOptionalDependencies = depsCheckbox.selected();
         request.stripProfilePrefix = stripCheckbox.selected();
         request.verifyHashes = verifyCheckbox.selected();
+        request.hashAlgorithm = GmlBridgeConfig.hashAlgorithm();
         request.resume = resumeCheckbox.selected();
         request.zipEnabled = zipCheckbox.selected();
         request.keepZip = keepZipCheckbox.selected();

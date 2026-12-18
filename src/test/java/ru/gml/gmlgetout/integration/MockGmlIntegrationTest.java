@@ -145,6 +145,146 @@ class MockGmlIntegrationTest {
     }
 
     @Test
+    void vestalisCatalogProfileInfoAndSha1Download() throws Exception {
+        GmlEndpoints endpoints = vestalisEndpoints();
+        GmlApiClient api = api(endpoints);
+        byte[] modBytes = "vestalis-mod".getBytes(StandardCharsets.UTF_8);
+        String modHash = HashVerifier.sha1().hex(modBytes);
+        String configHash = HashVerifier.sha1().hex("config".getBytes(StandardCharsets.UTF_8));
+
+        JsonObject profileSummary = new JsonObject();
+        profileSummary.addProperty("name", "Aeronautics");
+        profileSummary.addProperty("displayName", "All of Create Aeronautics");
+        profileSummary.addProperty("description", "Create + Aeronautics");
+        profileSummary.addProperty("gameVersion", "1.21.1");
+        profileSummary.addProperty("launchVersion", "neoforge-21.1.268");
+        profileSummary.addProperty("isEnabled", true);
+        profileSummary.addProperty("recommendedRam", 6144);
+        com.google.gson.JsonArray profiles = new com.google.gson.JsonArray();
+        profiles.add(profileSummary);
+        JsonObject catalogEnvelope = new JsonObject();
+        catalogEnvelope.add("data", profiles);
+        catalogEnvelope.addProperty("status", "OK");
+        catalogEnvelope.addProperty("statusCode", 200);
+        catalogEnvelope.add("errors", new com.google.gson.JsonArray());
+        server.enqueue(json(Json.COMPACT.toJson(catalogEnvelope)));
+
+        JsonObject profileInfo = new JsonObject();
+        profileInfo.addProperty("profileName", "Aeronautics");
+        profileInfo.addProperty("displayName", "All of Create Aeronautics");
+        profileInfo.addProperty("minecraftVersion", "1.21.1");
+        profileInfo.addProperty("clientVersion", "1.21.1");
+        profileInfo.addProperty("launchVersion", "neoforge-21.1.268");
+        profileInfo.addProperty("releativePath", "game data/Aeronautics");
+        profileInfo.addProperty("arguments", "--accessToken secret-drive-token");
+        profileInfo.addProperty("recommendedRam", 6144);
+        profileInfo.addProperty("isEnabled", false);
+        com.google.gson.JsonArray files = new com.google.gson.JsonArray();
+        JsonObject configFile = new JsonObject();
+        configFile.addProperty("name", "a.toml");
+        configFile.addProperty("directory", "/game data/Aeronautics/config/a.toml");
+        configFile.addProperty("size", 6);
+        configFile.addProperty("hash", configHash);
+        files.add(configFile);
+        JsonObject modFile = new JsonObject();
+        modFile.addProperty("name", "a.jar");
+        modFile.addProperty("directory", "/game data/Aeronautics/mods/a.jar");
+        modFile.addProperty("size", modBytes.length);
+        modFile.addProperty("hash", modHash);
+        files.add(modFile);
+        JsonObject sharedFile = new JsonObject();
+        sharedFile.addProperty("name", "obj");
+        sharedFile.addProperty("directory", "/shared data/assets/objects/aa/obj");
+        sharedFile.addProperty("size", 3);
+        sharedFile.addProperty("hash", configHash);
+        files.add(sharedFile);
+        profileInfo.add("files", files);
+        JsonObject infoEnvelope = new JsonObject();
+        infoEnvelope.add("data", profileInfo);
+        infoEnvelope.addProperty("status", "OK");
+        infoEnvelope.addProperty("statusCode", 200);
+        infoEnvelope.add("errors", new com.google.gson.JsonArray());
+        server.enqueue(json(Json.COMPACT.toJson(infoEnvelope)));
+        server.enqueue(new MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/octet-stream")
+                .setBody(new okio.Buffer().write(modBytes)));
+
+        ManifestService manifests = new ManifestService(api, temp.resolve("vcache"), false, 60,
+                new ManifestService.ProfileInfoOptions("3", "64", 8192, 900, 600, false));
+        GmlModels.CatalogPayload catalog = manifests.catalog(true, CancellationToken.none()).join().value();
+        assertEquals(1, catalog.profiles.size());
+        GmlModels.ProfileEntry profile = catalog.profiles.get(0);
+        assertEquals("Aeronautics", profile.profileSlug);
+        assertEquals("All of Create Aeronautics", profile.displayName);
+        assertTrue(profile.enabled);
+        assertEquals("neoforge", profile.loader);
+        assertEquals("21.1.268", profile.loaderVersion);
+
+        GmlModels.ManifestPayload manifest = manifests.manifest("Aeronautics", true, CancellationToken.none())
+                .join().value();
+        assertTrue(manifest.manifestId.startsWith("vestalis-Aeronautics-"));
+        assertEquals(3, manifest.files.size());
+        assertEquals("data/profiles/Aeronautics/config/a.toml", manifest.files.get(0).path);
+        assertEquals("data/profiles/Aeronautics/mods/a.jar", manifest.files.get(1).path);
+        assertEquals("shared data/assets/objects/aa/obj", manifest.files.get(2).path);
+        assertEquals("sha-1", manifest.files.get(1).hashAlgorithm);
+        assertEquals(modHash, manifest.files.get(1).sourceId);
+        String serialized = Json.PRETTY.toJson(manifest);
+        assertFalse(serialized.contains("secret-drive-token"));
+        assertFalse(serialized.contains("arguments"));
+
+        ManifestView view = new ManifestView(profile, manifest, Platform.WINDOWS_X64);
+        assertEquals("mods/a.jar", view.localPath(manifest.files.get(1).path));
+        assertEquals(1, view.modsOnlyFiles().size());
+        Path downloadRoot = temp.resolve("vdownloads");
+        Path gameDir = temp.resolve("vgame");
+        Files.createDirectories(gameDir);
+        DownloadRequest request = new DownloadRequest(view, downloadRoot);
+        request.gameDir = gameDir;
+        request.platform = Platform.WINDOWS_X64;
+        request.mode = ru.gml.gmlgetout.pack.DownloadMode.MODS_ONLY;
+        request.verifyHashes = true;
+        request.concurrency = 1;
+        request.zipEnabled = false;
+        request.openFolderAfterFinish = false;
+        PackDownloadService service = new PackDownloadService(api, new ru.gml.gmlgetout.pack.LocalPackScanner());
+        var result = service.download(request, CancellationToken.none(), progress -> {
+        }).join();
+        assertTrue(result.success(), String.valueOf(result.errors()));
+        assertEquals(new String(modBytes, StandardCharsets.UTF_8),
+                Files.readString(result.stagingDir().resolve("mods/a.jar"), StandardCharsets.UTF_8));
+        assertFalse(Files.exists(result.stagingDir().resolve("config/a.toml")));
+
+        RecordedRequest catalogRequest = server.takeRequest();
+        RecordedRequest infoRequest = server.takeRequest();
+        RecordedRequest fileRequest = server.takeRequest();
+        assertEquals("GET", catalogRequest.getMethod());
+        assertEquals("/api/v1/profiles", catalogRequest.getPath());
+        assertEquals("Bearer token-1", catalogRequest.getHeader("Authorization"));
+        assertEquals("hwid-1", catalogRequest.getHeader("X-HWID"));
+
+        assertEquals("POST", infoRequest.getMethod());
+        assertEquals("/api/v1/profiles/info", infoRequest.getPath());
+        assertEquals("token-1", infoRequest.getHeader("Authorization"),
+                "Vestalis /profiles/info expects the raw token without Bearer");
+        assertEquals("hwid-1", infoRequest.getHeader("X-HWID"));
+        JsonObject infoBody = Json.object(infoRequest.getBody().readUtf8());
+        assertEquals("demo", infoBody.get("userName").getAsString());
+        assertEquals("uuid-1", infoBody.get("userUuid").getAsString());
+        assertEquals("Aeronautics", infoBody.get("profileName").getAsString());
+        assertEquals("token-1", infoBody.get("userAccessToken").getAsString());
+        assertEquals("3", infoBody.get("osType").getAsString());
+        assertEquals("64", infoBody.get("osArchitecture").getAsString());
+        assertEquals(8192, infoBody.get("ramSize").getAsInt());
+        assertEquals(900, infoBody.get("windowWidth").getAsInt());
+        assertEquals(600, infoBody.get("windowHeight").getAsInt());
+        assertFalse(infoBody.get("isFullScreen").getAsBoolean());
+
+        assertEquals("GET", fileRequest.getMethod());
+        assertEquals("/api/v1/file/" + modHash, fileRequest.getPath());
+    }
+
+    @Test
     void retryAfter429IsRetried() {
         GmlEndpoints endpoints = endpoints();
         GmlApiClient api = api(endpoints);
@@ -228,6 +368,23 @@ class MockGmlIntegrationTest {
         ));
     }
 
+    private GmlEndpoints vestalisEndpoints() {
+        String base = server.url("").toString();
+        if (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return new GmlEndpoints(new GmlEndpoints.Settings(
+                base, "/api/v1", "/api/v1", 8, "stable", "2026.12.4",
+                "Vestalis-Launcher-Rust/2026.12.4 (OS: Windows 11 Pro; Arch: x86_64)", "win-x64",
+                "/api/v1/integrations/auth/signin", "/api/v1/integrations/auth/checkToken",
+                "/api/v1/launcher/auth/refresh/challenge", "/api/v1/launcher/auth/refresh/verify",
+                "/api/v1/launcher/auth/proof/challenge", "/api/v1/launcher/auth/game-session",
+                "/api/v1/launcher/runtime/heartbeat", "/api/v1/launcher/auth/logout", "/api/v1/launcher/auth/devices",
+                "{baseUrl}/api/v1/integrations/authlib/minecraft", "/api/skin/{uuid}", "/api/cape/{uuid}",
+                Map.of(), Map.of(), "vestalis", "/api/v1/profiles", "/api/v1/profiles/info",
+                "/api/v1/file/{sourceId}"));
+    }
+
     private GmlApiClient api(GmlEndpoints endpoints) {
         Http http = new Http(new Http.Settings(5000, 5000, "system", "", "system", null, ""));
         return new GmlApiClient(endpoints, http, new RequestLog(),
@@ -245,6 +402,16 @@ class MockGmlIntegrationTest {
                     @Override
                     public String hwid() {
                         return "hwid-1";
+                    }
+
+                    @Override
+                    public String login() {
+                        return "demo";
+                    }
+
+                    @Override
+                    public String userUuid() {
+                        return "uuid-1";
                     }
                 },
                 () -> CompletableFuture.completedFuture(false),

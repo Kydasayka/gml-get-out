@@ -33,6 +33,7 @@ public final class Redactor {
             "twofactorcode",
             "access_token",
             "accesstoken",
+            "useraccesstoken",
             "refresh_token",
             "refreshtoken",
             "refreshcredential",
@@ -53,7 +54,8 @@ public final class Redactor {
     private static final Pattern ED25519_SIG = Pattern.compile("(?i)(X-GML-Machine-Proof-Signature\\s*[:=]\\s*)\\S+");
     private static final Pattern HWID = Pattern.compile("(?i)(X-HWID\\s*[:=]\\s*)\\S+");
     private static final Pattern JSON_SECRET = Pattern.compile(
-            "(?i)(\"(?:password|totp|twoFactorCode|accessToken|access_token|refreshCredential|refresh_token|"
+            "(?i)(\"(?:password|totp|twoFactorCode|accessToken|access_token|userAccessToken|refreshCredential|"
+                    + "refresh_token|"
                     + "proofPublicKey|privateKeySeedBase64Url|privateSeed|gameSessionToken|token|hwid|salt|"
                     + "signatureSalt)\"\\s*:\\s*)\"(?:\\\\.|[^\"\\\\])*\"");
     private static final Pattern QUERY_SECRET = Pattern.compile(

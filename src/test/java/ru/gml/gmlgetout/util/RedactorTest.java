@@ -44,6 +44,17 @@ class RedactorTest {
     }
 
     @Test
+    void vestalisUserAccessTokenIsMasked() {
+        String json = "{\"userAccessToken\":\"secret-profile-token\",\"userName\":\"Kydasay\",\"osType\":\"3\"}";
+        String redacted = Redactor.json(json);
+        assertFalse(redacted.contains("secret-profile-token"));
+        assertTrue(redacted.contains("\"userAccessToken\":\"***\""));
+        assertTrue(redacted.contains("Kydasay"));
+        String curl = Redactor.bytes(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertFalse(curl.contains("secret-profile-token"));
+    }
+
+    @Test
     void curlOutputNeverContainsAuthorizationValue() {
         var request = new Http.Request("GET", java.net.URI.create("https://host/path?token=abc"),
                 Map.of("Authorization", "Bearer topsecret", "X-HWID", "wid"), null, java.time.Duration.ofSeconds(1));

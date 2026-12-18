@@ -33,6 +33,16 @@ public final class GmlApiClient {
         String gameSessionToken();
 
         String hwid();
+
+        /** Login/username of the signed-in profile owner, when available. */
+        default String login() {
+            return "";
+        }
+
+        /** UUID of the signed-in profile owner, when available. */
+        default String userUuid() {
+            return "";
+        }
     }
 
     public interface RefreshHandler {
@@ -175,6 +185,21 @@ public final class GmlApiClient {
     public <T> CompletableFuture<T> post(URI uri, Object body, Type type, boolean authenticated,
                                          Map<String, String> extraHeaders, CancellationToken token) {
         return execute(RequestSpec.post(uri, body, authenticated, extraHeaders), token)
+                .thenApply(response -> parse(response, type));
+    }
+
+    /**
+     * POST without the standard {@code Bearer} prefix in Authorization, using the current access token verbatim.
+     * Vestalis {@code /api/v1/profiles/info} expects the raw JWT in Authorization while still using X-HWID and
+     * X-Client-Signature headers.
+     */
+    public <T> CompletableFuture<T> postRawAuthorization(URI uri, Object body, Type type, CancellationToken token) {
+        java.util.Map<String, String> headers = new java.util.LinkedHashMap<>();
+        String access = tokenSource.accessToken();
+        if (access != null && !access.isBlank()) {
+            headers.put("Authorization", access);
+        }
+        return execute(new RequestSpec("POST", uri, body, false, false, null, headers), token)
                 .thenApply(response -> parse(response, type));
     }
 

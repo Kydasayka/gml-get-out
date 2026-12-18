@@ -337,6 +337,100 @@ public final class GmlModels {
         public String contentType;
     }
 
+    // ------------------------------------------------------------------ Vestalis profile catalog
+
+    /** GET /api/v1/profiles list item (Vestalis Launcher 2026.12.4). */
+    public static class VestalisProfile {
+        public String name;
+        public String displayName;
+        public String createDate;
+        public String description;
+        public String gameVersion;
+        public String launchVersion;
+        public String iconBase64;
+        public String background;
+        public boolean isEnabled;
+        public int priority;
+        public int recommendedRam;
+        public String jvmArguments;
+        public String gameArguments;
+        public int state;
+        public int loader;
+        public List<VestalisServer> servers = new ArrayList<>();
+        public String azLinkName;
+    }
+
+    public static class VestalisServer {
+        public String name;
+        public String version;
+        public boolean isOnline;
+        public int online;
+        public int maxOnline;
+        public Double tps;
+    }
+
+    /**
+     * POST /api/v1/profiles/info body. Field names and order mirror the Vestalis Launcher capture; the endpoint
+     * authenticates with the raw access token in the Authorization header (no Bearer prefix).
+     */
+    public static class VestalisProfileInfoRequest {
+        @SerializedName("isFullScreen")
+        public boolean isFullScreen;
+        @SerializedName("osArchitecture")
+        public String osArchitecture;
+        @SerializedName("osType")
+        public String osType;
+        @SerializedName("profileName")
+        public String profileName;
+        @SerializedName("ramSize")
+        public int ramSize;
+        @SerializedName("userAccessToken")
+        public String userAccessToken;
+        @SerializedName("userName")
+        public String userName;
+        @SerializedName("userUuid")
+        public String userUuid;
+        @SerializedName("windowHeight")
+        public int windowHeight;
+        @SerializedName("windowWidth")
+        public int windowWidth;
+    }
+
+    /** Profile detail returned by POST /api/v1/profiles/info. */
+    public static class VestalisProfileInfo {
+        public String javaPath;
+        public String profileName;
+        public int loader;
+        public String displayName;
+        public String minecraftVersion;
+        public String clientVersion;
+        public String launchVersion;
+        public String iconBase64;
+        public String description;
+        @SerializedName("releativePath")
+        public String releativePath;
+        public String arguments;
+        public boolean isEnabled;
+        public int priority;
+        public int recommendedRam;
+        public String jvmArguments;
+        public String gameArguments;
+        public boolean hasUpdate;
+        public int state;
+        public List<VestalisFile> files = new ArrayList<>();
+        public List<JsonElement> whiteListFolders = new ArrayList<>();
+        public List<JsonElement> whiteListFiles = new ArrayList<>();
+        public List<JsonElement> usersWhiteList = new ArrayList<>();
+        public String background;
+    }
+
+    public static class VestalisFile {
+        public String name;
+        public String directory;
+        public long size;
+        public String hash;
+    }
+
     // ------------------------------------------------------------------ manifest
 
     public static class ManifestPayload {

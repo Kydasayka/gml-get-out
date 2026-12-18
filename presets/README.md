@@ -9,7 +9,7 @@ under `assets/gmlgetout/presets/`, and the same folder can be uploaded to GitHub
 |---|---|
 | `index.json` | List of preset files that ship inside the jar. Relative entries are resolved against the index URL. |
 | `default.json` | The default preset every user sees. Replace it with your server preset. |
-| `vestalis-2026-12-18.json` | Ready Vestalis preset (signin, checkToken session, X-Client-Signature v3, authlib via access token). |
+| `vestalis-2026-12-18.json` | Ready Vestalis preset (signin, checkToken session, X-Client-Signature v3, authlib via access token, Vestalis profile catalog/manifest via `/api/v1/profiles` and `/api/v1/profiles/info`, SHA-1 file downloads). |
 | `example-x-client-signature.json` | Template for custom login packets and HMAC request signing. |
 | `sources.json` | Copied to `config/gmlgetout/presets/sources.json` on first launch. Put your GitHub raw index URL here. |
 
