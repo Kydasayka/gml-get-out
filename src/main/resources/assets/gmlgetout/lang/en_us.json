@@ -92,6 +92,7 @@
   "gmlgetout.pack.state.disabled": "disabled",
   "gmlgetout.pack.confirm_install": "Install %s file(s) into the game mods folder? Minecraft must be restarted after this.",
   "gmlgetout.pack.nothing_missing": "Nothing is missing",
+  "gmlgetout.pack.nothing_installable": "No missing mods to install. Configs, resource packs and other profile files are downloaded via Download pack.",
   "gmlgetout.pack.installing": "Installing missing mods...",
   "gmlgetout.pack.installed_restart": "Installed %s file(s). Restart Minecraft. Hot-loading is not supported.",
   "gmlgetout.pack.install_errors": "Installation finished with %s error(s)",

@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import ru.gml.gmlgetout.GmlBridge;
 import ru.gml.gmlgetout.api.GmlModels;
 import ru.gml.gmlgetout.config.GmlBridgeConfig;
+import ru.gml.gmlgetout.pack.GameInstaller;
 import ru.gml.gmlgetout.pack.LocalPackScanner;
 import ru.gml.gmlgetout.pack.ManifestView;
 import ru.gml.gmlgetout.pack.PackComparator;
@@ -468,13 +469,9 @@ public final class GmlPackScreen extends GmlScreen {
             setStatus(Component.translatable("gmlgetout.pack.no_manifest").getString(), true);
             return;
         }
-        List<PackComparator.Row> rows = comparison.rows().stream()
-                .filter(row -> row.status() == PackComparator.Status.MISSING
-                        || row.status() == PackComparator.Status.MISSING_OPTIONAL
-                        || row.status() == PackComparator.Status.HASH_MISMATCH)
-                .toList();
+        List<PackComparator.Row> rows = GameInstaller.installableRows(view, comparison.rows());
         if (rows.isEmpty()) {
-            setStatus(Component.translatable("gmlgetout.pack.nothing_missing").getString(), false);
+            setStatus(Component.translatable("gmlgetout.pack.nothing_installable").getString(), false);
             return;
         }
         Component message = Component.translatable("gmlgetout.pack.confirm_install", rows.size());

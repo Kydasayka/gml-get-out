@@ -62,6 +62,11 @@ HMAC-подпись `X-Client-Signature`, authlib-мост, скины и заг
 - Добавлена настройка `backend.profileInfo*` для параметров запроса `/api/v1/profiles/info` и маршруты
   `backend.profileListPath` / `backend.profileInfoPath` / `backend.profileFilePath`.
 - В `packets.json`/логах добавлено маскирование поля `userAccessToken`.
+- Исправлена установка отсутствующих модов: `Установить отсутствующие` теперь берёт только `mods/*.jar` и не
+  считает ошибками конфиги, ресурспаки, шейдерпаки, датапаки и `servers.dat` (раньше для профиля Aeronautics
+  выводилось 2757 ошибок); остальные файлы скачиваются через `Скачать сборку`.
+- Исправлено чтение ключа authlib у Vestalis: поле `signaturePublicKey` теперь распознаётся наравне с
+  `signaturePublickey`, поэтому пропадают предупреждения `GML authlib public key is unavailable`.
 - Кастомный запрос сессии (`session` в `packets.json`), `saltEncoding=hex`, опция `authlib.requireGameSession`
   и подпись запросов authlib-прокси.
 - Исправлено наложение подписей `TOTP / Access token`.

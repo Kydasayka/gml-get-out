@@ -514,6 +514,11 @@
 - профиль выбирается на экране **Сервер** (кнопка профиля) или на экране **Сборка** (кнопка **Профиль**);
   сравнение, установка модов и режимы загрузки `mods-only` / `profile-only` / `full-manifest` работают с файлами
   выбранной сборки Vestalis;
+- кнопка **«Установить отсутствующие»** в **Сборке** ставит в `mods` только отсутствующие `.jar`-моды и больше
+  не выдаёт ошибки на конфиги/ресурспаки/шейдерпаки; остальные файлы профиля скачиваются кнопкой
+  **«Скачать сборку»**;
+- authlib-ключ Vestalis читается из поля `signaturePublicKey` (наравне со стандартным `signaturePublickey`), поэтому
+  предупреждения `GML authlib public key is unavailable` в логе больше не появляются;
 - authlib: `/api/v1/integrations/authlib/minecraft`, вход на сервер по access token без GML game-session;
 - `skinDomains` Vestalis, `autoRefresh=false`, `autoCreateGameSession=false`.
 

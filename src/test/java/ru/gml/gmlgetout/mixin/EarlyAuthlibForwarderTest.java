@@ -78,4 +78,36 @@ class EarlyAuthlibForwarderTest {
             System.clearProperty(EarlyAuthlibForwarder.FORWARDER_PROPERTY);
         }
     }
+
+    @Test
+    void publicKeysAcceptTheVestalisSignaturePublicKeyCasing() throws Exception {
+        Path keyDir = java.nio.file.Files.createTempDirectory("gmlgetout-keys-vestalis");
+        ru.gml.gmlgetout.authlib.TextureSigner signer = new ru.gml.gmlgetout.authlib.TextureSigner(keyDir);
+        MockWebServer upstream = new MockWebServer();
+        upstream.start();
+        try {
+            String metadata = new com.google.gson.Gson().toJson(java.util.Map.of(
+                    "signaturePublicKey", signer.publicPem(),
+                    "skinDomains", java.util.List.of("vestalis.xyz", ".vestalis.xyz")));
+            upstream.enqueue(new MockResponse().setResponseCode(200)
+                    .setHeader("Content-Type", "application/json")
+                    .setBody(metadata));
+            EarlyConfig config = new EarlyConfig(true, "127.0.0.1", 0, "proxy",
+                    upstream.url("/authlib").toString(), keyDir,
+                    "https://gmlfr.vestalis.xyz", "", false);
+            try (EarlyAuthlibForwarder forwarder = EarlyAuthlibForwarder.create(config)) {
+                HttpResponse<String> response = HttpClient.newHttpClient().send(
+                        HttpRequest.newBuilder(URI.create(forwarder.baseUrl() + "/services/publickeys"))
+                                .timeout(Duration.ofSeconds(10)).GET().build(),
+                        HttpResponse.BodyHandlers.ofString());
+                assertEquals(200, response.statusCode());
+                assertTrue(response.body().contains("profilePropertyKeys"));
+                assertTrue(response.body().contains(signer.publicBase64()));
+                assertTrue(SkinDomainPolicy.check("https://vestalis.xyz/skin.png"));
+            }
+        } finally {
+            upstream.shutdown();
+            System.clearProperty(EarlyAuthlibForwarder.FORWARDER_PROPERTY);
+        }
+    }
 }

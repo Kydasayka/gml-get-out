@@ -36,18 +36,39 @@ public final class GameInstaller {
         this.api = api;
     }
 
+    /** True when the manifest file is an installable mod that belongs in the game's mods directory. */
+    public static boolean isInstallableMod(ManifestView view, GmlModels.ManifestFile file) {
+        if (view == null || file == null || file.path == null) {
+            return false;
+        }
+        String relative = view.localPath(file.path);
+        if (relative == null) {
+            return false;
+        }
+        String normalized = relative.replace('\\', '/').toLowerCase(Locale.ROOT);
+        return normalized.startsWith("mods/") && normalized.endsWith(".jar");
+    }
+
+    /** Keeps only missing/mismatched mods; configs, resource packs, shader packs, etc. are intentionally skipped. */
+    public static List<PackComparator.Row> installableRows(ManifestView view, List<PackComparator.Row> rows) {
+        if (rows == null) {
+            return List.of();
+        }
+        return rows.stream()
+                .filter(row -> row != null && row.file() != null && isInstallableMod(view, row.file()))
+                .filter(row -> row.status() == PackComparator.Status.MISSING
+                        || row.status() == PackComparator.Status.MISSING_OPTIONAL
+                        || row.status() == PackComparator.Status.HASH_MISMATCH)
+                .toList();
+    }
+
     public CompletableFuture<Result> installMissing(ManifestView view, Path gameDir,
                                                     List<PackComparator.Row> rows,
                                                     CancellationToken token) {
         return CompletableFuture.supplyAsync(() -> {
             Path mods = gameDir.toAbsolutePath().normalize().resolve("mods");
             List<DownloadProgress.Error> errors = new ArrayList<>();
-            List<PackComparator.Row> targets = rows.stream()
-                    .filter(row -> row.file() != null)
-                    .filter(row -> row.status() == PackComparator.Status.MISSING
-                            || row.status() == PackComparator.Status.MISSING_OPTIONAL
-                            || row.status() == PackComparator.Status.HASH_MISMATCH)
-                    .toList();
+            List<PackComparator.Row> targets = installableRows(view, rows);
             if (targets.isEmpty()) {
                 return new Result(0, List.of(), mods);
             }
@@ -62,8 +83,7 @@ public final class GameInstaller {
                 futures.add(CompletableFuture.runAsync(() -> {
                     token.throwIfCancelled();
                     String relative = view.localPath(row.file().path);
-                    if (relative == null || !relative.toLowerCase(Locale.ROOT).startsWith("mods/")
-                            || !relative.toLowerCase(Locale.ROOT).endsWith(".jar")) {
+                    if (!isInstallableMod(view, row.file())) {
                         synchronized (errors) {
                             errors.add(new DownloadProgress.Error(row.path(), "Only mods/*.jar may be installed", 0));
                         }

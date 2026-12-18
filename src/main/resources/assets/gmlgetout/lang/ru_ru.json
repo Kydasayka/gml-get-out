@@ -92,6 +92,7 @@
   "gmlgetout.pack.state.disabled": "выключен",
   "gmlgetout.pack.confirm_install": "Установить %s файл(ов) в папку mods? После этого нужен перезапуск Minecraft.",
   "gmlgetout.pack.nothing_missing": "Недостающих файлов нет",
+  "gmlgetout.pack.nothing_installable": "Нет отсутствующих модов для установки. Конфиги, ресурспаки и остальные файлы сборки скачиваются через «Скачать сборку».",
   "gmlgetout.pack.installing": "Установка недостающих модов...",
   "gmlgetout.pack.installed_restart": "Установлено %s файл(ов). Перезапустите Minecraft. Hot-load не поддерживается.",
   "gmlgetout.pack.install_errors": "Установка завершилась с ошибками: %s",

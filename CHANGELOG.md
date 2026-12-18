@@ -40,6 +40,11 @@
     `backend.profileInfo*` request values;
   - redaction of `userAccessToken` in logs and Copy as cURL.
 - Added SHA-1 support to `HashVerifier` for manifests that declare `sha-1`.
+- Fixed **Install missing** reporting every non-mod manifest file as an error (for Vestalis this was 2757 errors
+  after the profile filter): only missing `mods/*.jar` rows are sent to `GameInstaller`; configs, resource packs,
+  shader packs and other files are left to **Download pack**.
+- Fixed authlib public key loading for Vestalis metadata that uses `signaturePublicKey` (capital K) instead of
+  `signaturePublickey`; the skin key is now available at startup and the repeated Yggdrasil key warnings stop.
 - Added `hwidMode=vestalis`: reuses `%LOCALAPPDATA%\Vestalis\Launcher\data\device.dat` (or a stable
   `config/gmlgetout/hwid-vestalis`) because Vestalis binds its token to the exact X-HWID.
 - Added `authlib.requireGameSession` (default `true`) and optional authlib request signing for deployments where

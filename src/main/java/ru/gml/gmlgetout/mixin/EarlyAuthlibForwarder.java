@@ -188,7 +188,7 @@ public final class EarlyAuthlibForwarder implements AutoCloseable {
         }
         JsonObject metadata = JsonParser.parseString(response.body()).getAsJsonObject();
         List<String> domains = new ArrayList<>();
-        JsonElement domainElement = metadata.get("skinDomains");
+        JsonElement domainElement = fieldIgnoreCase(metadata, "skinDomains");
         if (domainElement != null && domainElement.isJsonArray()) {
             for (JsonElement element : domainElement.getAsJsonArray()) {
                 if (element.isJsonPrimitive()) {
@@ -199,13 +199,37 @@ public final class EarlyAuthlibForwarder implements AutoCloseable {
         if (!domains.isEmpty()) {
             SkinDomainPolicy.addDomains(domains);
         }
-        JsonElement keyElement = metadata.get("signaturePublickey");
+        JsonElement keyElement = fieldIgnoreCase(metadata, "signaturePublickey", "signaturePublicKey",
+                "signature_public_key");
         if (keyElement == null || !keyElement.isJsonPrimitive()) {
             return null;
         }
         String key = pemToBase64Der(keyElement.getAsString());
         LOG.info("Loaded the GML authlib skin key ({} skin domains)", domains.size());
         return key;
+    }
+
+    private static JsonElement fieldIgnoreCase(JsonObject object, String... names) {
+        if (object == null || names == null) {
+            return null;
+        }
+        for (String name : names) {
+            JsonElement value = object.get(name);
+            if (value != null) {
+                return value;
+            }
+        }
+        for (java.util.Map.Entry<String, JsonElement> entry : object.entrySet()) {
+            if (entry.getKey() == null) {
+                continue;
+            }
+            for (String name : names) {
+                if (name != null && entry.getKey().equalsIgnoreCase(name)) {
+                    return entry.getValue();
+                }
+            }
+        }
+        return null;
     }
 
     private String localPublicKey() {
