@@ -18,15 +18,18 @@
 
 Перед сборкой и публикацией замените `OWNER/REPO` на ваш GitHub:
 
-- `LICENSE` — ссылка на исходники;
+- `NOTICE` — ссылка на исходники и уведомление проекта;
 - `presets/sources.json` — URL GitHub raw-индекса;
 - `docs/RELEASE_NOTES_v1.1.0.md` — ссылки на скриншоты и исходники;
 - `README.md` — примеры `raw.githubusercontent.com/OWNER/REPO/...`.
 
+`LICENSE` должен оставаться каноническим текстом GPL-3.0 без добавленных строк: иначе GitHub определяет лицензию как
+`Other` вместо `GPL-3.0`.
+
 Проверка:
 
 ```powershell
-Select-String -Path LICENSE,README.md,presets\sources.json,docs\RELEASE_NOTES_v1.1.0.md -Pattern 'OWNER/REPO'
+Select-String -Path NOTICE,README.md,presets\sources.json,docs\RELEASE_NOTES_v1.1.0.md -Pattern 'OWNER/REPO'
 ```
 
 После замены в `presets/sources.json` поставьте `"enabled": true`, чтобы автообновление работало у пользователей.
@@ -141,6 +144,7 @@ git push origin v1.1.0
 - [ ] В главном меню есть кнопка `GML...`, меню открывается, пресеты применяются.
 - [ ] Значок мода и логотип в списке модов — старый синий `GML Bridge`.
 - [ ] `GUIDE.md` есть в корне релизного пакета, в `docs/GUIDE.md` и внутри `.zip`.
+- [ ] GitHub в строке репозитория определяет лицензию как `GPL-3.0` (файл `LICENSE` — чистый канонический текст).
 - [ ] `sha256sum -c SHA256SUMS.txt` проходит.
 
 ## 9. Следующая версия

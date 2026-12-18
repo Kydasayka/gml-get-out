@@ -65,7 +65,9 @@
 - Added a complete first-use guide from scratch in `docs/GUIDE.md` (Prism/NeoForge setup, Vestalis preset, sign-in,
   profile selection, mod install, pack download, server address and troubleshooting).
 - Release workflow and `docs/make-release.ps1` now bundle `GUIDE.md` alongside README, presets and release notes.
-- License changed to **GNU GPL v3.0 only** (`GPL-3.0-only`); full text added to `LICENSE`.
+- License changed to **GNU GPL v3.0 only** (`GPL-3.0-only`); `LICENSE` now contains the canonical GPL-3.0 text so
+  GitHub detects the repository license as GPL-3.0 instead of "Other", and the project notice moved to `NOTICE`.
+- Full text added to `LICENSE`.
 - Added real dev-client screenshots for the custom widgets and kept the community artwork in the README.
 
 ## 1.0.0

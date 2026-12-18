@@ -80,7 +80,8 @@ HMAC-подпись `X-Client-Signature`, authlib-мост, скины и заг
 - Кастомный запрос сессии (`session` в `packets.json`), `saltEncoding=hex`, опция `authlib.requireGameSession`
   и подпись запросов authlib-прокси.
 - Исправлено наложение подписей `TOTP / Access token`.
-- Лицензия изменена на **GNU GPL v3.0 only** (`GPL-3.0-only`).
+- Лицензия изменена на **GNU GPL v3.0 only** (`GPL-3.0-only`); файл `LICENSE` приведён к каноническому тексту GPL-3.0,
+  чтобы GitHub показывал лицензию `GPL-3.0`, а не `Other` (уведомление проекта перенесено в `NOTICE`).
 
 ## Скриншоты
 
