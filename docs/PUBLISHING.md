@@ -14,14 +14,16 @@
 - GitHub Actions: `.github/workflows/build.yml` собирает jar и создаёт релиз по тегу `v*`.
 - Скрипт сборки релизного пакета: `docs/make-release.ps1`.
 
-## 1. Замените владельца репозитория
+## 1. Проверьте ссылки репозитория
 
-Перед сборкой и публикацией замените `OWNER/REPO` на ваш GitHub:
+В проекте уже указан репозиторий **`Kydasayka/gml-get-out`**:
 
 - `NOTICE` — ссылка на исходники и уведомление проекта;
-- `presets/sources.json` — URL GitHub raw-индекса;
-- `docs/RELEASE_NOTES_v1.1.0.md` — ссылки на скриншоты и исходники;
-- `README.md` — примеры `raw.githubusercontent.com/OWNER/REPO/...`.
+- `presets/sources.json` — URL GitHub raw-индекса и `"enabled": true`;
+- `docs/RELEASE_NOTES_v1.1.0.md` — ссылки на скриншоты, гайд и исходники;
+- `README.md` — примеры `raw.githubusercontent.com/Kydasayka/gml-get-out/...`.
+
+Если вы публикуете форк под другим аккаунтом/именем, замените `Kydasayka/gml-get-out` на свой `OWNER/REPO`.
 
 `LICENSE` должен оставаться каноническим текстом GPL-3.0 без добавленных строк: иначе GitHub определяет лицензию как
 `Other` вместо `GPL-3.0`.
@@ -29,10 +31,8 @@
 Проверка:
 
 ```powershell
-Select-String -Path NOTICE,README.md,presets\sources.json,docs\RELEASE_NOTES_v1.1.0.md -Pattern 'OWNER/REPO'
+Select-String -Path NOTICE,README.md,presets\sources.json,docs\RELEASE_NOTES_v1.1.0.md -Pattern 'Kydasayka/gml-get-out'
 ```
-
-После замены в `presets/sources.json` поставьте `"enabled": true`, чтобы автообновление работало у пользователей.
 
 ## 2. Вшейте свой серверный пресет (опционально)
 

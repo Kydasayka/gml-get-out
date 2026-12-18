@@ -20,12 +20,22 @@ public final class SecureFiles {
     }
 
     public static void restrictToOwner(Path path) {
+        restrict(path, false);
+    }
+
+    public static void restrictDirectory(Path path) {
+        restrict(path, true);
+    }
+
+    private static void restrict(Path path, boolean directory) {
         if (path == null || !Files.exists(path)) {
             return;
         }
         try {
             if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
-                Set<PosixFilePermission> permissions = PosixFilePermissions.fromString("rw-------");
+                // A directory without the execute bit cannot be traversed, so 0700 vs 0600 matters on Linux/macOS.
+                Set<PosixFilePermission> permissions = PosixFilePermissions.fromString(
+                        directory ? "rwx------" : "rw-------");
                 Files.setPosixFilePermissions(path, permissions);
                 return;
             }
@@ -47,12 +57,8 @@ public final class SecureFiles {
         }
     }
 
-    public static void restrictDirectory(Path path) {
-        restrictToOwner(path);
-    }
-
     public static void createPrivateDirectory(Path directory) throws IOException {
         IO.ensureDirectory(directory);
-        restrictToOwner(directory);
+        restrictDirectory(directory);
     }
 }

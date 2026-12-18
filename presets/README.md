@@ -25,8 +25,8 @@ The exported preset from the game (`Presets -> Export`) already has the right sh
 
 ## GitHub auto-update
 
-1. Push this folder to your repository.
-2. Edit `sources.json` and replace `OWNER/REPO` with your account and repository. Set `enabled` to `true`.
+1. Push this folder to your repository (`Kydasayka/gml-get-out` by default in `sources.json`).
+2. On a fork, edit `sources.json` and replace `Kydasayka/gml-get-out` with your `OWNER/REPO`; `enabled` is already `true`.
 3. Keep `autoUpdate` set to `true` and choose an `intervalMinutes` value.
 4. Build and distribute the mod. Users receive the source automatically on first launch.
    Existing installations keep their old `config/gmlgetout/presets/sources.json`; delete it to let the new bundled

@@ -28,7 +28,7 @@ HMAC-подпись `X-Client-Signature`, authlib-мост, скины и заг
 > На первом запуске сервер не выбран. Это сделано специально: мод больше не подставляет Inspirato.
 >
 > Полный пошаговый гайд первого запуска с нуля (Prism Launcher, пресет Vestalis, сборка, сервер и решение проблем):
-> [`docs/GUIDE.md`](https://github.com/OWNER/REPO/blob/v1.1.0/docs/GUIDE.md).
+> [`docs/GUIDE.md`](https://github.com/Kydasayka/gml-get-out/blob/v1.1.0/docs/GUIDE.md).
 
 ## Что нового
 
@@ -68,6 +68,11 @@ HMAC-подпись `X-Client-Signature`, authlib-мост, скины и заг
 - Добавлена настройка `backend.profileInfo*` для параметров запроса `/api/v1/profiles/info` и маршруты
   `backend.profileListPath` / `backend.profileInfoPath` / `backend.profileFilePath`.
 - В `packets.json`/логах добавлено маскирование поля `userAccessToken`.
+- Исправлена сборка на Linux/macOS: каталог ключей authlib получает права `0700` (`rwx------`) вместо `0600`,
+  поэтому `TextureSigner` работает на Ubuntu-раннерах GitHub Actions; тест `PathSafetyTest` сделан
+  кроссплатформенным.
+- Ссылки репозитория обновлены на `https://github.com/Kydasayka/gml-get-out`, встроенный источник автообновления
+  пресетов в `presets/sources.json` включён.
 - Исправлена установка отсутствующих модов: `Установить отсутствующие` теперь берёт только `mods/*.jar` и не
   считает ошибками конфиги, ресурспаки, шейдерпаки, датапаки и `servers.dat` (раньше для профиля Aeronautics
   выводилось 2757 ошибок); остальные файлы скачиваются через `Скачать сборку`.
@@ -85,11 +90,11 @@ HMAC-подпись `X-Client-Signature`, authlib-мост, скины и заг
 
 ## Скриншоты
 
-![Главное меню](https://raw.githubusercontent.com/OWNER/REPO/v1.1.0/docs/screenshots/title-real.png)
+![Главное меню](https://raw.githubusercontent.com/Kydasayka/gml-get-out/v1.1.0/docs/screenshots/title-real.png)
 
-![Меню GML](https://raw.githubusercontent.com/OWNER/REPO/v1.1.0/docs/screenshots/menu-real.png)
+![Меню GML](https://raw.githubusercontent.com/Kydasayka/gml-get-out/v1.1.0/docs/screenshots/menu-real.png)
 
-![Пресеты](https://raw.githubusercontent.com/OWNER/REPO/v1.1.0/docs/screenshots/presets-real.png)
+![Пресеты](https://raw.githubusercontent.com/Kydasayka/gml-get-out/v1.1.0/docs/screenshots/presets-real.png)
 
 ## Файлы релиза
 
@@ -108,9 +113,9 @@ sha256sum -c SHA256SUMS.txt
 
 ## Лицензия и исходники
 
-Проект распространяется по **GPL-3.0-only**. Полный текст — в [`LICENSE`](https://github.com/OWNER/REPO/blob/v1.1.0/LICENSE).
+Проект распространяется по **GPL-3.0-only**. Полный текст — в [`LICENSE`](https://github.com/Kydasayka/gml-get-out/blob/v1.1.0/LICENSE).
 
-Исходный код релиза: <https://github.com/OWNER/REPO/tree/v1.1.0>
+Исходный код релиза: <https://github.com/Kydasayka/gml-get-out/tree/v1.1.0>
 
 Арт `from_community_vestalis.png` — от сообщества Vestalis; кредит сохраняется. Minecraft — торговая марка
 Mojang Studios / Microsoft. NeoForge — отдельный проект.

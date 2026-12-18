@@ -167,7 +167,7 @@
   "tags": ["gml", "hmac"],
   "reset": true,
   "autoUpdate": true,
-  "sourceUrl": "https://raw.githubusercontent.com/OWNER/REPO/main/presets/my-server.json",
+  "sourceUrl": "https://raw.githubusercontent.com/Kydasayka/gml-get-out/main/presets/my-server.json",
   "values": {
     "backend.baseUrl": "https://launcher.example.invalid",
     "auth.loginPath": "/api/v1/launcher/auth/login",
@@ -251,7 +251,8 @@
 ### Автообновление с GitHub
 
 1. Загрузите папку `presets/` в репозиторий GitHub.
-2. Откройте `presets/sources.json` и замените `OWNER/REPO`:
+2. В `presets/sources.json` уже указан репозиторий `Kydasayka/gml-get-out` и включён источник:
+   при форке замените `Kydasayka/gml-get-out` на свой `OWNER/REPO`.
 
 ```json
 {
@@ -260,7 +261,7 @@
     {
       "id": "github-default",
       "name": "GitHub presets",
-      "url": "https://raw.githubusercontent.com/OWNER/REPO/main/presets/index.json",
+      "url": "https://raw.githubusercontent.com/Kydasayka/gml-get-out/main/presets/index.json",
       "enabled": true,
       "autoUpdate": true,
       "intervalMinutes": 360

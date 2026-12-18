@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "_readme": "Replace OWNER/REPO with your GitHub account and repository, then set enabled=true and build. The mod copies this file to config/gmlgetout/presets/sources.json on first launch. Relative preset entries in index.json are resolved against the index URL.",
+  "_readme": "This built-in source points at the official repository Kydasayka/gml-get-out. On a fork, replace Kydasayka/gml-get-out with your OWNER/REPO. The mod copies this file to config/gmlgetout/presets/sources.json on first launch. Relative preset entries in index.json are resolved against the index URL.",
   "sources": [
     {
       "id": "github-default",
       "name": "GitHub presets",
-      "url": "https://raw.githubusercontent.com/OWNER/REPO/main/presets/index.json",
-      "enabled": false,
+      "url": "https://raw.githubusercontent.com/Kydasayka/gml-get-out/main/presets/index.json",
+      "enabled": true,
       "autoUpdate": true,
       "intervalMinutes": 360
     }

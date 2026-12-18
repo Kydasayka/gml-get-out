@@ -49,9 +49,9 @@ class PathSafetyTest {
 
     @Test
     void isInsideUsesNormalizedPaths() {
-        Path root = Path.of("C:\\downloads");
-        assertTrue(PathSafety.isInside(root, Path.of("C:\\downloads\\pack\\a.jar")));
-        assertFalse(PathSafety.isInside(root, Path.of("C:\\downloads-evil\\a.jar")));
-        assertFalse(PathSafety.isInside(root, Path.of("C:\\other\\a.jar")));
+        Path root = Path.of("downloads").toAbsolutePath().normalize();
+        assertTrue(PathSafety.isInside(root, root.resolve("pack").resolve("a.jar")));
+        assertFalse(PathSafety.isInside(root, root.resolveSibling("downloads-evil").resolve("a.jar")));
+        assertFalse(PathSafety.isInside(root, root.resolveSibling("other").resolve("a.jar")));
     }
 }

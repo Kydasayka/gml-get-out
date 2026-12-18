@@ -65,6 +65,11 @@
 - Added a complete first-use guide from scratch in `docs/GUIDE.md` (Prism/NeoForge setup, Vestalis preset, sign-in,
   profile selection, mod install, pack download, server address and troubleshooting).
 - Release workflow and `docs/make-release.ps1` now bundle `GUIDE.md` alongside README, presets and release notes.
+- Fixed Linux/macOS compatibility for the authlib key directory: `SecureFiles` now sets POSIX directories to `0700`
+  (`rwx------`) instead of `0600`, so `TextureSigner` can create keys on Linux runners; `PathSafetyTest` is now
+  platform-independent. GitHub Actions tests pass on Ubuntu.
+- Prepared repository links for `https://github.com/Kydasayka/gml-get-out` and enabled the built-in preset auto-update
+  source in `presets/sources.json`.
 - License changed to **GNU GPL v3.0 only** (`GPL-3.0-only`); `LICENSE` now contains the canonical GPL-3.0 text so
   GitHub detects the repository license as GPL-3.0 instead of "Other", and the project notice moved to `NOTICE`.
 - Full text added to `LICENSE`.
