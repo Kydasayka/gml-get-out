@@ -61,6 +61,10 @@
 - Added GitHub CI, `.gitattributes`, a proper `.gitignore`, LICENSE and this changelog.
 - Main menu now has one compact `GML...` button that opens a dedicated GML menu, so the vanilla buttons and
   version/copyright text are never overlapped.
+- Restored the original **GML Bridge** icon/logo (blue `GML BRIDGE` avatar) for the mod icon and mod-list logo.
+- Added a complete first-use guide from scratch in `docs/GUIDE.md` (Prism/NeoForge setup, Vestalis preset, sign-in,
+  profile selection, mod install, pack download, server address and troubleshooting).
+- Release workflow and `docs/make-release.ps1` now bundle `GUIDE.md` alongside README, presets and release notes.
 - License changed to **GNU GPL v3.0 only** (`GPL-3.0-only`); full text added to `LICENSE`.
 - Added real dev-client screenshots for the custom widgets and kept the community artwork in the README.
 

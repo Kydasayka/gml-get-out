@@ -40,6 +40,8 @@ Copy-Item (Join-Path $root "README.md") $bundle
 Copy-Item (Join-Path $root "CHANGELOG.md") $bundle
 Copy-Item (Join-Path $root "docs\PUBLISHING.md") (Join-Path $bundle "PUBLISHING.md")
 Copy-Item (Join-Path $root "docs\PUBLISHING.md") (Join-Path $bundle "docs\PUBLISHING.md")
+Copy-Item (Join-Path $root "docs\GUIDE.md") (Join-Path $bundle "GUIDE.md")
+Copy-Item (Join-Path $root "docs\GUIDE.md") (Join-Path $bundle "docs\GUIDE.md")
 Copy-Item (Join-Path $root "presets") (Join-Path $bundle "presets") -Recurse
 Copy-Item (Join-Path $root "docs\screenshots\*") (Join-Path $bundle "docs\screenshots") -Recurse
 

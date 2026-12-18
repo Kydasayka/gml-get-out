@@ -50,6 +50,8 @@ jobs:
           cp -r docs/screenshots release-assets/docs/screenshots
           cp docs/PUBLISHING.md release-assets/PUBLISHING.md
           cp docs/PUBLISHING.md release-assets/docs/PUBLISHING.md
+          cp docs/GUIDE.md release-assets/GUIDE.md
+          cp docs/GUIDE.md release-assets/docs/GUIDE.md
           NOTES="docs/RELEASE_NOTES_v${VERSION}.md"
           if [ -f "$NOTES" ]; then
             cp "$NOTES" release-assets/RELEASE_NOTES.md
@@ -81,3 +83,4 @@ jobs:
             release-assets/CHANGELOG.md
             release-assets/RELEASE_NOTES.md
             release-assets/PUBLISHING.md
+            release-assets/GUIDE.md

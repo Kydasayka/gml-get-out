@@ -8,6 +8,7 @@
 - Лицензия **GPL-3.0-only** и файл `LICENSE`.
 - `NOTICE` с кредитом арта Vestalis.
 - README с реальными скриншотами.
+- Гайд первого запуска с нуля: `docs/GUIDE.md`.
 - Релизные заметки: `docs/RELEASE_NOTES_v1.1.0.md`.
 - Локальный git-репозиторий с историей и тегом `v1.1.0`.
 - GitHub Actions: `.github/workflows/build.yml` собирает jar и создаёт релиз по тегу `v*`.
@@ -80,10 +81,13 @@ release/
     LICENSE
     NOTICE
     README.md
+    GUIDE.md
     CHANGELOG.md
     RELEASE_NOTES.md
     PUBLISHING.md
     SHA256SUMS.txt
+    docs/GUIDE.md
+    docs/RELEASE_NOTES_v1.1.0.md
     docs/screenshots/*.png
     presets/*.json
   GML-Get-Out-1.1.0.zip
@@ -133,8 +137,10 @@ git push origin v1.1.0
 - [ ] Тег `v1.1.0` указывает на правильный коммит.
 - [ ] Ссылка на исходники в `LICENSE` и release notes работает.
 - [ ] Raw-ссылка из `presets/sources.json` открывает `index.json`.
-- [ ] На чистом профиле Minecraft 1.21.1 + NeoForge 21.1.x мод запускается.
+- [ ] На чистом профиле Minecraft 1.21.1 + NeoForge 21.1.x мод запускается по шагам `GUIDE.md`.
 - [ ] В главном меню есть кнопка `GML...`, меню открывается, пресеты применяются.
+- [ ] Значок мода и логотип в списке модов — старый синий `GML Bridge`.
+- [ ] `GUIDE.md` есть в корне релизного пакета, в `docs/GUIDE.md` и внутри `.zip`.
 - [ ] `sha256sum -c SHA256SUMS.txt` проходит.
 
 ## 9. Следующая версия

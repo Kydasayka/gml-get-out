@@ -30,7 +30,7 @@
 
 ## Что нового в 1.1.0
 
-- Мод переименован в **GML: Get Out!**, новый значок и брендинг.
+- Мод переименован в **GML: Get Out!**; возвращён старый значок **GML Bridge**.
 - Убран предустановленный Inspirato: на первом запуске сервер **не выбран**.
 - Добавлены **JSON-пресеты**: встроенные, локальные и удалённые (GitHub raw), с автообновлением.
 - Можно держать **сколько угодно пресетов** в списке и переключать их одним нажатием (активен один).
@@ -38,8 +38,11 @@
 - Добавлены **пакетные правила**: кастомное тело логина, merge-поля, response mapping, шаблонные заголовки/query,
   HMAC/SHA подписи (`X-Client-Signature` и любые другие имена), timestamp/nonce заголовки и path-pattern правила.
 - Добавлен редактор `packets.json` прямо в игре с проверкой JSON и тестом подписи.
-- Улучшены экраны настроек, входа и сервера: быстрый доступ к пресетам и пакетам.
-- README, аватарка, `.gitignore`, CI и шаблоны пресетов подготовлены к публикации на GitHub.
+- Полная поддержка каталога и манифестов **Vestalis (18.12.2026)**: выбор сборки, фильтрация мусора, SHA-1,
+  автоопределение адреса сервера из `servers.dat` и установка только отсутствующих модов.
+- Добавлен **гайд первого запуска с нуля**: [`docs/GUIDE.md`](docs/GUIDE.md).
+- Улучшены экраны настроек, входа, сервера и сборки: быстрый доступ к пресетам и пакетам.
+- README, значок, `.gitignore`, CI и шаблоны пресетов подготовлены к публикации на GitHub.
 
 ---
 
@@ -80,6 +83,9 @@
 
 ## Быстрый старт
 
+> Полная пошаговая инструкция для чистой установки, настройки пресета Vestalis, выбора сборки, установки модов и
+> подключения к серверу: [`docs/GUIDE.md`](docs/GUIDE.md).
+
 1. Установите **NeoForge 21.1.x** для **Minecraft 1.21.1** и Java 21.
 2. Удалите старый `gmlbridge-1.0.0.jar`, если он есть, и положите `gml-get-out-1.1.0.jar` в папку `mods`.
 3. Запустите игру, нажмите **GML...** в левом нижнем углу и выберите **GML: Вход** или **GML: Сервер**.
@@ -87,6 +93,7 @@
 5. Выберите пресет из списка и нажмите **Поставить**.
 6. Если пресет меняет authlib-сервер, перезапустите Minecraft.
 7. Войдите в аккаунт (пароль + TOTP или access token).
+8. Выберите профиль сборки на экране **Сервер** или **Сборка**, установите моды/файлы и подключитесь.
 
 > На первом запуске `baseUrl` пустой. Это нормально: мод не выбирает сервер за вас. Пока пресет не применён,
 > вход и authlib-мост не работают.
@@ -633,6 +640,7 @@ powershell -ExecutionPolicy Bypass -File .\docs\make-release.ps1
 CHANGELOG, release notes, пресеты, скриншоты, `SHA256SUMS.txt` и готовый `.zip`. Папка `release/` не коммитится.
 
 Пошаговая публикация на GitHub: [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
+Гайд первого запуска: [`docs/GUIDE.md`](docs/GUIDE.md).
 Текст релиза: [`docs/RELEASE_NOTES_v1.1.0.md`](docs/RELEASE_NOTES_v1.1.0.md).
 
 ### Структура проекта
@@ -647,6 +655,7 @@ presets/                                  встроенные пресеты (�
   README.md
 docs/screenshots/                         реальные скриншоты интерфейса
 docs/PUBLISHING.md                        чек-лист публикации релиза
+docs/GUIDE.md                             гайд первого запуска с нуля
 docs/RELEASE_NOTES_v1.1.0.md              текст GitHub Release
 docs/make-release.ps1                     сборка релизного пакета
 src/main/java/ru/gml/gmlgetout/
@@ -732,6 +741,7 @@ use it to bypass anti-cheat, bans, authorization or server rules. Only connect t
 an alternative client.
 
 Build with `./gradlew build`; the jar is `build/libs/gml-get-out-1.1.0.jar`. Presets live in `presets/`, configuration
-in `config/gmlgetout/`. The community artwork is by **Vestalis**.
+in `config/gmlgetout/`. The community artwork is by **Vestalis**. First-use guide from scratch (Russian):
+[`docs/GUIDE.md`](docs/GUIDE.md).
 
 </details>
