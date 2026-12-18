@@ -506,8 +506,14 @@
   (`Aeronautics`, `CreateYans6`, `TEST`), `POST /api/v1/profiles/info` — файлы выбранной сборки
   (для этого запроса `Authorization` передаётся без префикса `Bearer`), скачивание идёт с
   `/api/v1/file/{sourceId}` и проверяется по SHA-1 из манифеста;
-- профиль выбирается на экране **Сервер** (кнопка профиля) или в **Сборка**; сравнение,
-  установка модов и режимы загрузки `mods-only` / `profile-only` / `full-manifest` работают с файлами Vestalis;
+- в манифест попадают только полезные файлы профиля: `mods/`, `config/`, `defaultconfigs/`,
+  `configureddefaults/`, `kubejs/`, `scripts/`, `resourcepacks/`, `shaderpacks/`, `datapacks/`, `data/`,
+  `local/`, `tacz/`, `global_packs/`, `openloader/`, `patchouli_books/` и `servers.dat`; `shared data/`
+  (`assets/objects`, runtime), `libraries/`, `client/` (версии и jar), `logs/`, `saves/`, кэши, лицензии и
+  служебные файлы автоматически отбрасываются;
+- профиль выбирается на экране **Сервер** (кнопка профиля) или на экране **Сборка** (кнопка **Профиль**);
+  сравнение, установка модов и режимы загрузки `mods-only` / `profile-only` / `full-manifest` работают с файлами
+  выбранной сборки Vestalis;
 - authlib: `/api/v1/integrations/authlib/minecraft`, вход на сервер по access token без GML game-session;
 - `skinDomains` Vestalis, `autoRefresh=false`, `autoCreateGameSession=false`.
 

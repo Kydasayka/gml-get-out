@@ -106,6 +106,7 @@ public final class GmlServerScreen extends GmlScreen {
         profileIndex = Math.floorMod(profileIndex + 1, profiles.size());
         GmlModels.ProfileEntry profile = profiles.get(profileIndex);
         GmlBridgeConfig.GAME_SESSION_PROFILE.set(profile.profileSlug == null ? "" : profile.profileSlug);
+        GmlBridgeConfig.SPEC.save();
         profileButton.setMessage(profileLabel());
         loadView();
     }

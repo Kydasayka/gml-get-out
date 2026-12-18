@@ -80,6 +80,7 @@ public final class GmlPackScreen extends GmlScreen {
     private Button tabManifest;
     private Button tabCompare;
     private Button statusButton;
+    private Button profileButton;
     private Button policyButton;
     private Button optionalFilterButton;
     private Button sortButton;
@@ -111,10 +112,17 @@ public final class GmlPackScreen extends GmlScreen {
                 tabsWidth, 20, ignored -> switchTab(Tab.MANIFEST));
         tabCompare = Ui.button(Component.translatable("gmlgetout.pack.tab.compare"), left + 2 * (tabsWidth + 4), 26,
                 tabsWidth, 20, ignored -> switchTab(Tab.COMPARE));
-        search = Ui.field(font, left, 50, width - 120, 20, "", 128);
+        int statusWidth = 116;
+        int profileWidth = Math.min(150, Math.max(90, width / 3));
+        int statusX = left + width - statusWidth;
+        int profileX = statusX - 4 - profileWidth;
+        int searchWidth = Math.max(40, profileX - left - 4);
+        search = Ui.field(font, left, 50, searchWidth, 20, "", 128);
         search.setResponder(value -> rebuildRows());
         search.setHint(Component.translatable("gmlgetout.pack.search_hint"));
-        statusButton = Ui.button(statusLabel(), left + width - 116, 50, 116, 20, ignored -> cycleStatus());
+        profileButton = Ui.button(profileLabel(), profileX, 50, profileWidth, 20, ignored -> cycleProfile());
+        profileButton.active = !GmlBridgeConfig.baseUrl().isBlank();
+        statusButton = Ui.button(statusLabel(), statusX, 50, statusWidth, 20, ignored -> cycleStatus());
         policyButton = Ui.button(policyLabel(), left, 74, 116, 20, ignored -> cyclePolicy());
         optionalFilterButton = Ui.button(optionalFilterLabel(), left + 120, 74, 116, 20,
                 ignored -> cycleOptionalFilter());
@@ -123,6 +131,7 @@ public final class GmlPackScreen extends GmlScreen {
         addRenderableWidget(tabManifest);
         addRenderableWidget(tabCompare);
         addRenderableWidget(search);
+        addRenderableWidget(profileButton);
         addRenderableWidget(statusButton);
         addRenderableWidget(policyButton);
         addRenderableWidget(optionalFilterButton);
@@ -229,6 +238,69 @@ public final class GmlPackScreen extends GmlScreen {
         rebuildRows();
     }
 
+    private Component profileLabel() {
+        String slug = GmlBridgeConfig.GAME_SESSION_PROFILE.get();
+        if ((slug == null || slug.isBlank()) && view != null && view.slug() != null && !view.slug().isBlank()) {
+            slug = view.slug();
+        }
+        if (slug == null || slug.isBlank()) {
+            List<GmlModels.ProfileEntry> profiles = GmlBridge.get().manifests().profileCache();
+            for (GmlModels.ProfileEntry profile : profiles) {
+                if (profile != null && profile.enabled && profile.profileSlug != null) {
+                    slug = profile.profileSlug;
+                    break;
+                }
+            }
+            if ((slug == null || slug.isBlank()) && !profiles.isEmpty() && profiles.get(0) != null) {
+                slug = profiles.get(0).profileSlug;
+            }
+        }
+        return slug == null || slug.isBlank()
+                ? Component.translatable("gmlgetout.pack.profile_none")
+                : Component.translatable("gmlgetout.pack.profile", slug);
+    }
+
+    private void updateProfileButton() {
+        if (profileButton != null) {
+            profileButton.setMessage(profileLabel());
+            profileButton.active = !GmlBridgeConfig.baseUrl().isBlank();
+        }
+    }
+
+    private void cycleProfile() {
+        if (GmlBridgeConfig.baseUrl().isBlank()) {
+            setStatus(Component.translatable("gmlgetout.pack.no_preset").getString(), Ui.COLOR_WARN);
+            return;
+        }
+        if (loading) {
+            return;
+        }
+        List<GmlModels.ProfileEntry> profiles = GmlBridge.get().manifests().profileCache();
+        if (profiles.isEmpty()) {
+            load(true);
+            return;
+        }
+        String currentSlug = view != null && view.slug() != null && !view.slug().isBlank()
+                ? view.slug() : GmlBridgeConfig.GAME_SESSION_PROFILE.get();
+        int current = -1;
+        for (int i = 0; i < profiles.size(); i++) {
+            GmlModels.ProfileEntry profile = profiles.get(i);
+            if (profile != null && profile.profileSlug != null && profile.profileSlug.equalsIgnoreCase(currentSlug)) {
+                current = i;
+                break;
+            }
+        }
+        int next = current < 0 ? 0 : (current + 1) % profiles.size();
+        GmlModels.ProfileEntry selected = profiles.get(next);
+        if (selected == null || selected.profileSlug == null || selected.profileSlug.isBlank()) {
+            return;
+        }
+        GmlBridgeConfig.GAME_SESSION_PROFILE.set(selected.profileSlug);
+        GmlBridgeConfig.SPEC.save();
+        updateProfileButton();
+        load(false);
+    }
+
     private void load(boolean force) {
         if (GmlBridgeConfig.baseUrl().isBlank()) {
             setStatus(Component.translatable("gmlgetout.pack.no_preset").getString(), Ui.COLOR_WARN);
@@ -263,6 +335,7 @@ public final class GmlPackScreen extends GmlScreen {
         }).whenComplete((result, error) -> client(() -> {
             loading = false;
             refreshButton.active = true;
+            updateProfileButton();
             if (error != null) {
                 setStatus(errorText(error), true);
                 return;

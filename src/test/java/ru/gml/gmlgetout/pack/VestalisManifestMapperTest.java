@@ -48,8 +48,17 @@ class VestalisManifestMapperTest {
         info.files = List.of(
                 file("/game data/Aeronautics/mods/a.jar", 123, HASH_A),
                 file("game data/Aeronautics/config/a.toml", 45, HASH_B),
-                file("/shared data/assets/objects/aa/obj", 999, HASH_A),
-                file("/game data/Aeronautics/../escape.txt", 1, HASH_B));
+                file("/game data/Aeronautics/kubejs/startup.js", 10, HASH_B),
+                file("/game data/Aeronautics/tacz/guns/data.json", 20, HASH_B),
+                file("/game data/Aeronautics/resourcepacks/pack.zip", 30, HASH_B),
+                file("/game data/Aeronautics/shaderpacks/shader.zip", 40, HASH_B),
+                file("/game data/Aeronautics/servers.dat", 7, HASH_B),
+                file("/game data/Aeronautics/../escape.txt", 1, HASH_B),
+                file("/game data/Aeronautics/libraries/net/example/lib.jar", 5, HASH_B),
+                file("/game data/Aeronautics/client/1.21.1/1.21.1.jar", 5, HASH_B),
+                file("/game data/Aeronautics/logs/latest.log", 5, HASH_B),
+                file("/game data/Aeronautics/options.txt", 5, HASH_B),
+                file("/shared data/assets/objects/aa/obj", 999, HASH_A));
         return info;
     }
 
@@ -69,16 +78,23 @@ class VestalisManifestMapperTest {
     }
 
     @Test
-    void manifestUsesProfilePrefixForGameFilesAndKeepsSharedFiles() {
+    void manifestKeepsUsefulProfileFoldersAndDropsLauncherGarbage() {
         GmlModels.ManifestPayload manifest = VestalisManifestMapper.toManifest("Aeronautics", info());
         assertEquals("Aeronautics", manifest.profileSlug);
         assertEquals("All of Create Aeronautics", manifest.profileName);
         assertTrue(manifest.manifestId.startsWith("vestalis-Aeronautics-"));
         assertEquals(12, manifest.revision.length());
-        assertEquals(3, manifest.files.size());
+        assertEquals(7, manifest.files.size());
         assertEquals("data/profiles/Aeronautics/config/a.toml", manifest.files.get(0).path);
-        assertEquals("data/profiles/Aeronautics/mods/a.jar", manifest.files.get(1).path);
-        assertEquals("shared data/assets/objects/aa/obj", manifest.files.get(2).path);
+        assertEquals("data/profiles/Aeronautics/kubejs/startup.js", manifest.files.get(1).path);
+        assertEquals("data/profiles/Aeronautics/mods/a.jar", manifest.files.get(2).path);
+        assertEquals("data/profiles/Aeronautics/resourcepacks/pack.zip", manifest.files.get(3).path);
+        assertEquals("data/profiles/Aeronautics/servers.dat", manifest.files.get(4).path);
+        assertEquals("data/profiles/Aeronautics/shaderpacks/shader.zip", manifest.files.get(5).path);
+        assertEquals("data/profiles/Aeronautics/tacz/guns/data.json", manifest.files.get(6).path);
+        assertTrue(manifest.files.stream().noneMatch(file -> file.path.contains("libraries")
+                || file.path.contains("client") || file.path.contains("logs") || file.path.contains("shared data")
+                || file.path.contains("options.txt") || file.path.contains("escape")));
         for (GmlModels.ManifestFile file : manifest.files) {
             assertEquals("sha-1", file.hashAlgorithm);
             assertEquals("required", file.policy);
@@ -87,11 +103,10 @@ class VestalisManifestMapperTest {
         GmlModels.ProfileEntry entry = VestalisManifestMapper.toProfileEntry(profile());
         ManifestView view = new ManifestView(entry, manifest, Platform.WINDOWS_X64);
         assertEquals("mods/a.jar", view.localPath("data/profiles/Aeronautics/mods/a.jar"));
-        assertEquals("shared data/assets/objects/aa/obj",
-                view.localPath("shared data/assets/objects/aa/obj"));
+        assertEquals("config/a.toml", view.localPath("data/profiles/Aeronautics/config/a.toml"));
         assertEquals(1, view.modsOnlyFiles().size());
         assertEquals("mods/a.jar", view.localPath(view.modsOnlyFiles().get(0).path));
-        assertEquals(2, view.profileOnlyFiles().size());
+        assertEquals(7, view.profileOnlyFiles().size());
         assertEquals("sha-1", view.hashAlgorithm());
 
         String text = Json.PRETTY.toJson(manifest);

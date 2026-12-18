@@ -11,16 +11,41 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Converts the Vestalis Launcher profile list and profile info payloads into the same pure catalog/manifest models
  * used by the GML pack screens and downloader. Vestalis profile files are mapped to
- * {@code data/profiles/<profile>/<relative>} so existing mode filters (mods-only, profile-only) keep working, while
- * shared launcher files stay under {@code shared data/...}.
+ * {@code data/profiles/<profile>/<relative>} so existing mode filters (mods-only, profile-only) keep working.
+ *
+ * <p>Only useful modpack content under the profile's {@code game data/<profile>/} directory is kept: mods, configs,
+ * kubejs/scripts, resource/shader packs, datapacks, TACZ gun packs, global packs and servers.dat. Launcher runtime
+ * and asset objects ({@code shared data/assets/objects}, Java runtime), libraries, client versions, logs, caches,
+ * saves and licenses are deliberately dropped.</p>
  */
 public final class VestalisManifestMapper {
     public static final String HASH_ALGORITHM = "sha-1";
     private static final String PROFILE_PREFIX = "data/profiles/";
+
+    private static final Set<String> KEEP_TOP_LEVEL_DIRS = Set.of(
+            "mods",
+            "config",
+            "configs",
+            "defaultconfigs",
+            "configureddefaults",
+            "kubejs",
+            "scripts",
+            "resourcepacks",
+            "shaderpacks",
+            "datapacks",
+            "data",
+            "local",
+            "tacz",
+            "global_packs",
+            "openloader",
+            "patchouli_books"
+    );
+    private static final Set<String> KEEP_ROOT_FILES = Set.of("servers.dat");
 
     private VestalisManifestMapper() {
     }
@@ -119,14 +144,24 @@ public final class VestalisManifestMapper {
             return null;
         }
         if (!root.isEmpty() && directory.startsWith(root + "/")) {
-            String relative = directory.substring(root.length() + 1);
-            relative = normalizeRelative(relative);
-            if (relative.isEmpty()) {
+            String relative = normalizeRelative(directory.substring(root.length() + 1));
+            if (relative.isEmpty() || !keepProfilePath(relative)) {
                 return null;
             }
             return PROFILE_PREFIX + slug + "/" + relative;
         }
-        return directory;
+        // shared data (objects/runtime/assets), libraries, client versions and other profiles are never part of
+        // the downloadable modpack manifest.
+        return null;
+    }
+
+    private static boolean keepProfilePath(String relative) {
+        int slash = relative.indexOf('/');
+        if (slash < 0) {
+            return KEEP_ROOT_FILES.contains(relative.toLowerCase(Locale.ROOT));
+        }
+        String top = relative.substring(0, slash).toLowerCase(Locale.ROOT);
+        return KEEP_TOP_LEVEL_DIRS.contains(top);
     }
 
     private static String normalizeRoot(String value) {

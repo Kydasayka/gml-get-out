@@ -52,8 +52,13 @@ HMAC-подпись `X-Client-Signature`, authlib-мост, скины и заг
 - Готовый пресет **Vestalis (18.12.2026)**: вход `signin`, сессия `checkToken`, `X-Client-Signature` v3
   (HMAC-SHA256, HEX-ключ), authlib через access token, каталог сборок Vestalis и без GML game-session.
 - Добавлена поддержка каталога и манифеста сборок Vestalis: `backend.catalogMode=vestalis`, список профилей
-  `/api/v1/profiles`, файлы профиля `/api/v1/profiles/info`, выбор сборки на экране **Сервер**, сравнение/установка
-  модов и загрузка по режимам, SHA-1-проверка файлов и скачивание с `/api/v1/file/{sourceId}`.
+  `/api/v1/profiles`, файлы профиля `/api/v1/profiles/info`, выбор сборки на экранах **Сервер** и **Сборка**
+  (кнопка **Профиль**), сравнение/установка модов и загрузка по режимам, SHA-1-проверка файлов и скачивание с
+  `/api/v1/file/{sourceId}`.
+- Манифест Vestalis автоматически фильтруется: остаются `mods/`, `config/`, `defaultconfigs/`,
+  `configureddefaults/`, `kubejs/`, `scripts/`, `resourcepacks/`, `shaderpacks/`, `datapacks/`, `data/`,
+  `local/`, `tacz/`, `global_packs/`, `openloader/`, `patchouli_books/` и `servers.dat`; `shared data/`
+  (`assets/objects`, runtime), `libraries/`, `client/`, `logs/`, `saves/`, кэши и лицензии отбрасываются.
 - Добавлена настройка `backend.profileInfo*` для параметров запроса `/api/v1/profiles/info` и маршруты
   `backend.profileListPath` / `backend.profileInfoPath` / `backend.profileFilePath`.
 - В `packets.json`/логах добавлено маскирование поля `userAccessToken`.

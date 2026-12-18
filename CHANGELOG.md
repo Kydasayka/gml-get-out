@@ -28,8 +28,13 @@
 - Added Vestalis profile catalog and manifest support (`backend.catalogMode=vestalis`):
   - `GET /api/v1/profiles` profile list and `POST /api/v1/profiles/info` file list, with the raw access token in
     `Authorization` for `/profiles/info`;
-  - selectable Vestalis profiles (`Aeronautics`, `CreateYans6`, `TEST`) in the server screen;
+  - selectable Vestalis profiles (`Aeronautics`, `CreateYans6`, `TEST`) in the server screen and a profile
+    switcher on the pack screen;
   - Vestalis file manifests in the pack compare/install screen and download modes;
+  - automatic profile-file filtering: keeps `mods/`, `config/`, `defaultconfigs/`, `configureddefaults/`,
+    `kubejs/`, `scripts/`, `resourcepacks/`, `shaderpacks/`, `datapacks/`, `data/`, `local/`, `tacz/`,
+    `global_packs/`, `openloader/`, `patchouli_books/` and `servers.dat`; drops `shared data/` (`assets/objects`,
+    runtime), `libraries/`, `client/`, logs, saves, caches and launcher metadata;
   - `/api/v1/file/{sourceId}` downloads verified with SHA-1;
   - configurable `backend.profileListPath`, `backend.profileInfoPath`, `backend.profileFilePath` and
     `backend.profileInfo*` request values;

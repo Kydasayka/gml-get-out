@@ -102,6 +102,8 @@
   "gmlgetout.pack.no_manifest": "Манифест не загружен",
   "gmlgetout.pack.no_preset": "Сервер не выбран. Примените пресет на экране «Пресеты».",
   "gmlgetout.pack.no_catalog": "Каталог сборок недоступен для текущего пресета.",
+  "gmlgetout.pack.profile": "Профиль: %s",
+  "gmlgetout.pack.profile_none": "Профиль: —",
   "gmlgetout.download.target": "Целевая папка",
   "gmlgetout.download.mode": "Режим: %s",
   "gmlgetout.download.mode.mods_only": "только моды",

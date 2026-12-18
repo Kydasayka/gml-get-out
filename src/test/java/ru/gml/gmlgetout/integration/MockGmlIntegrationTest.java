@@ -223,15 +223,15 @@ class MockGmlIntegrationTest {
         GmlModels.ManifestPayload manifest = manifests.manifest("Aeronautics", true, CancellationToken.none())
                 .join().value();
         assertTrue(manifest.manifestId.startsWith("vestalis-Aeronautics-"));
-        assertEquals(3, manifest.files.size());
+        assertEquals(2, manifest.files.size());
         assertEquals("data/profiles/Aeronautics/config/a.toml", manifest.files.get(0).path);
         assertEquals("data/profiles/Aeronautics/mods/a.jar", manifest.files.get(1).path);
-        assertEquals("shared data/assets/objects/aa/obj", manifest.files.get(2).path);
         assertEquals("sha-1", manifest.files.get(1).hashAlgorithm);
         assertEquals(modHash, manifest.files.get(1).sourceId);
         String serialized = Json.PRETTY.toJson(manifest);
         assertFalse(serialized.contains("secret-drive-token"));
         assertFalse(serialized.contains("arguments"));
+        assertFalse(serialized.contains("shared data"));
 
         ManifestView view = new ManifestView(profile, manifest, Platform.WINDOWS_X64);
         assertEquals("mods/a.jar", view.localPath(manifest.files.get(1).path));
