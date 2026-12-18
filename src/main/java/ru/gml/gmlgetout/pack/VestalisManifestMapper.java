@@ -69,6 +69,11 @@ public final class VestalisManifestMapper {
     }
 
     public static GmlModels.ManifestPayload toManifest(String slug, GmlModels.VestalisProfileInfo info) {
+        return toManifest(slug, info, null);
+    }
+
+    public static GmlModels.ManifestPayload toManifest(String slug, GmlModels.VestalisProfileInfo info,
+                                                      String serverAddress) {
         if (slug == null || slug.isBlank()) {
             throw new IllegalArgumentException("Vestalis profile name is required");
         }
@@ -92,7 +97,7 @@ public final class VestalisManifestMapper {
         List<GmlModels.ManifestFile> files = mapFiles(profileSlug, profileRoot, info.files);
         manifest.files = files;
 
-        String digest = digest(profileSlug, info, files);
+        String digest = digest(profileSlug, info, files, serverAddress);
         manifest.revision = digest.substring(0, 12);
         manifest.manifestId = "vestalis-" + profileSlug + "-" + digest.substring(0, 16);
 
@@ -104,7 +109,80 @@ public final class VestalisManifestMapper {
         settings.recommendedRam = info.recommendedRam;
         settings.enabled = true;
         manifest.profileSettings = settings;
+        GmlModels.Server server = parseServer(serverAddress);
+        if (server != null) {
+            GmlModels.LaunchTemplate template = new GmlModels.LaunchTemplate();
+            template.schemaVersion = 1;
+            template.profileSlug = profileSlug;
+            template.server = server;
+            manifest.launchTemplate = template;
+        }
         return manifest;
+    }
+
+    /** Finds the profile's servers.dat entry in the Vestalis file list, if present. */
+    public static GmlModels.VestalisFile serverDatFile(String slug, GmlModels.VestalisProfileInfo info) {
+        if (slug == null || slug.isBlank() || info == null || info.files == null) {
+            return null;
+        }
+        String profileRoot = normalizeRoot(info.releativePath);
+        if (profileRoot.isEmpty()) {
+            String profileName = info.profileName == null || info.profileName.isBlank()
+                    ? slug.trim() : info.profileName.trim();
+            profileRoot = normalizeRoot("game data/" + profileName);
+        }
+        String expected = PROFILE_PREFIX + slug.trim() + "/servers.dat";
+        for (GmlModels.VestalisFile file : info.files) {
+            if (file == null || file.hash == null || file.hash.isBlank()) {
+                continue;
+            }
+            String mapped = mapPath(slug.trim(), profileRoot, file.directory);
+            if (mapped != null && mapped.equalsIgnoreCase(expected)) {
+                return file;
+            }
+        }
+        return null;
+    }
+
+    private static GmlModels.Server parseServer(String address) {
+        if (address == null || address.isBlank()) {
+            return null;
+        }
+        String value = address.trim();
+        String host = value;
+        int port = 25565;
+        String portText = null;
+        if (value.startsWith("[")) {
+            int close = value.indexOf(']');
+            if (close > 1) {
+                host = value.substring(1, close);
+                if (close + 2 < value.length() && value.charAt(close + 1) == ':') {
+                    portText = value.substring(close + 2);
+                }
+            }
+        } else {
+            int colon = value.lastIndexOf(':');
+            if (colon > 0 && colon < value.length() - 1 && value.indexOf(':') == colon) {
+                host = value.substring(0, colon);
+                portText = value.substring(colon + 1);
+            }
+        }
+        if (portText != null) {
+            try {
+                int parsed = Integer.parseInt(portText);
+                if (parsed > 0 && parsed <= 65535) {
+                    port = parsed;
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (host.isBlank()) {
+            return null;
+        }
+        GmlModels.Server server = new GmlModels.Server();
+        server.host = host;
+        server.port = port;
+        return server;
     }
 
     static List<GmlModels.ManifestFile> mapFiles(String slug, String profileRoot, List<GmlModels.VestalisFile> source) {
@@ -187,13 +265,15 @@ public final class VestalisManifestMapper {
         return String.join("/", segments);
     }
 
-    private static String digest(String slug, GmlModels.VestalisProfileInfo info, List<GmlModels.ManifestFile> files) {
+    private static String digest(String slug, GmlModels.VestalisProfileInfo info, List<GmlModels.ManifestFile> files,
+                                 String serverAddress) {
         StringBuilder builder = new StringBuilder();
         builder.append(slug).append('\n')
                 .append(nullSafe(info.minecraftVersion)).append('\n')
                 .append(nullSafe(info.clientVersion)).append('\n')
                 .append(nullSafe(info.launchVersion)).append('\n')
-                .append(normalizeRoot(info.releativePath)).append('\n');
+                .append(normalizeRoot(info.releativePath)).append('\n')
+                .append(nullSafe(serverAddress)).append('\n');
         for (GmlModels.ManifestFile file : files) {
             builder.append(file.path).append('\t')
                     .append(file.size).append('\t')

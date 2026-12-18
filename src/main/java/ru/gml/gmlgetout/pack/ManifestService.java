@@ -193,7 +193,7 @@ public final class ManifestService {
             if (!force && current != null && fresh(current)) {
                 return current;
             }
-            String cacheName = "vestalis-manifest-" + IO.safeFileName(key) + ".json";
+            String cacheName = "vestalis-manifest-v2-" + IO.safeFileName(key) + ".json";
             if (!force) {
                 Loaded<GmlModels.ManifestPayload> disk = readValueCache(cacheName, GmlModels.ManifestPayload.class);
                 if (disk != null && fresh(disk)) {
@@ -237,7 +237,17 @@ public final class ManifestService {
                 if (info.profileName == null || info.profileName.isBlank()) {
                     info.profileName = key;
                 }
-                GmlModels.ManifestPayload payload = VestalisManifestMapper.toManifest(key, info);
+                String serverAddress = null;
+                GmlModels.VestalisFile serverDat = VestalisManifestMapper.serverDatFile(key, info);
+                if (serverDat != null) {
+                    try {
+                        byte[] bytes = api.getBytes(api.endpoints().file(key, serverDat.hash, ""), true, token).join();
+                        serverAddress = VestalisServerList.primaryAddress(bytes);
+                    } catch (RuntimeException ignored) {
+                        // The server address is a convenience; a missing or malformed servers.dat must not fail the manifest.
+                    }
+                }
+                GmlModels.ManifestPayload payload = VestalisManifestMapper.toManifest(key, info, serverAddress);
                 Loaded<GmlModels.ManifestPayload> loaded = new Loaded<>(payload, false, Instant.now());
                 manifests.put(key, loaded);
                 writeValueCache(cacheName, payload);

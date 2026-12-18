@@ -45,6 +45,10 @@
   shader packs and other files are left to **Download pack**.
 - Fixed authlib public key loading for Vestalis metadata that uses `signaturePublicKey` (capital K) instead of
   `signaturePublickey`; the skin key is now available at startup and the repeated Yggdrasil key warnings stop.
+- Added automatic Vestalis server-address detection from the profile's `servers.dat`: the selected profile
+  server (for Aeronautics `keks.vestalis.xyz:25570`) is pre-filled in `GmlServerScreen` instead of keeping
+  `localhost:25565`. The manifest cache key was bumped to `vestalis-manifest-v2-*.json` so old cached manifests
+  without the server address are refreshed.
 - Added `hwidMode=vestalis`: reuses `%LOCALAPPDATA%\Vestalis\Launcher\data\device.dat` (or a stable
   `config/gmlgetout/hwid-vestalis`) because Vestalis binds its token to the exact X-HWID.
 - Added `authlib.requireGameSession` (default `true`) and optional authlib request signing for deployments where

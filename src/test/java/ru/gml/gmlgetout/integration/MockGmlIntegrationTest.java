@@ -151,6 +151,8 @@ class MockGmlIntegrationTest {
         byte[] modBytes = "vestalis-mod".getBytes(StandardCharsets.UTF_8);
         String modHash = HashVerifier.sha1().hex(modBytes);
         String configHash = HashVerifier.sha1().hex("config".getBytes(StandardCharsets.UTF_8));
+        byte[] serverDatBytes = serversDat("keks.vestalis.xyz:25570");
+        String serverDatHash = HashVerifier.sha1().hex(serverDatBytes);
 
         JsonObject profileSummary = new JsonObject();
         profileSummary.addProperty("name", "Aeronautics");
@@ -198,6 +200,12 @@ class MockGmlIntegrationTest {
         sharedFile.addProperty("size", 3);
         sharedFile.addProperty("hash", configHash);
         files.add(sharedFile);
+        JsonObject serverDatFile = new JsonObject();
+        serverDatFile.addProperty("name", "servers.dat");
+        serverDatFile.addProperty("directory", "/game data/Aeronautics/servers.dat");
+        serverDatFile.addProperty("size", serverDatBytes.length);
+        serverDatFile.addProperty("hash", serverDatHash);
+        files.add(serverDatFile);
         profileInfo.add("files", files);
         JsonObject infoEnvelope = new JsonObject();
         infoEnvelope.add("data", profileInfo);
@@ -205,6 +213,9 @@ class MockGmlIntegrationTest {
         infoEnvelope.addProperty("statusCode", 200);
         infoEnvelope.add("errors", new com.google.gson.JsonArray());
         server.enqueue(json(Json.COMPACT.toJson(infoEnvelope)));
+        server.enqueue(new MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/octet-stream")
+                .setBody(new okio.Buffer().write(serverDatBytes)));
         server.enqueue(new MockResponse().setResponseCode(200)
                 .setHeader("Content-Type", "application/octet-stream")
                 .setBody(new okio.Buffer().write(modBytes)));
@@ -223,9 +234,10 @@ class MockGmlIntegrationTest {
         GmlModels.ManifestPayload manifest = manifests.manifest("Aeronautics", true, CancellationToken.none())
                 .join().value();
         assertTrue(manifest.manifestId.startsWith("vestalis-Aeronautics-"));
-        assertEquals(2, manifest.files.size());
+        assertEquals(3, manifest.files.size());
         assertEquals("data/profiles/Aeronautics/config/a.toml", manifest.files.get(0).path);
         assertEquals("data/profiles/Aeronautics/mods/a.jar", manifest.files.get(1).path);
+        assertEquals("data/profiles/Aeronautics/servers.dat", manifest.files.get(2).path);
         assertEquals("sha-1", manifest.files.get(1).hashAlgorithm);
         assertEquals(modHash, manifest.files.get(1).sourceId);
         String serialized = Json.PRETTY.toJson(manifest);
@@ -235,6 +247,7 @@ class MockGmlIntegrationTest {
 
         ManifestView view = new ManifestView(profile, manifest, Platform.WINDOWS_X64);
         assertEquals("mods/a.jar", view.localPath(manifest.files.get(1).path));
+        assertEquals("keks.vestalis.xyz:25570", view.serverAddress());
         assertEquals(1, view.modsOnlyFiles().size());
         Path downloadRoot = temp.resolve("vdownloads");
         Path gameDir = temp.resolve("vgame");
@@ -257,11 +270,14 @@ class MockGmlIntegrationTest {
 
         RecordedRequest catalogRequest = server.takeRequest();
         RecordedRequest infoRequest = server.takeRequest();
+        RecordedRequest serverDatRequest = server.takeRequest();
         RecordedRequest fileRequest = server.takeRequest();
         assertEquals("GET", catalogRequest.getMethod());
         assertEquals("/api/v1/profiles", catalogRequest.getPath());
         assertEquals("Bearer token-1", catalogRequest.getHeader("Authorization"));
         assertEquals("hwid-1", catalogRequest.getHeader("X-HWID"));
+        assertEquals("GET", serverDatRequest.getMethod());
+        assertEquals("/api/v1/file/" + serverDatHash, serverDatRequest.getPath());
 
         assertEquals("POST", infoRequest.getMethod());
         assertEquals("/api/v1/profiles/info", infoRequest.getPath());
@@ -417,6 +433,42 @@ class MockGmlIntegrationTest {
                 () -> CompletableFuture.completedFuture(false),
                 8, 1, 50, 10, 5000, 5000, false,
                 ru.gml.gmlgetout.packet.PacketRules::defaults);
+    }
+
+    private static byte[] serversDat(String ip) throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        out.write(0x0a);
+        writeUtf(out, "");
+        out.write(0x09);
+        writeUtf(out, "servers");
+        out.write(0x0a);
+        writeInt(out, 1);
+        out.write(0x08);
+        writeUtf(out, "name");
+        writeUtf(out, "Vestalis");
+        out.write(0x08);
+        writeUtf(out, "ip");
+        writeUtf(out, ip);
+        out.write(0x01);
+        writeUtf(out, "hidden");
+        out.write(0);
+        out.write(0);
+        out.write(0);
+        return out.toByteArray();
+    }
+
+    private static void writeUtf(java.io.ByteArrayOutputStream out, String value) throws Exception {
+        byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+        out.write((bytes.length >>> 8) & 0xff);
+        out.write(bytes.length & 0xff);
+        out.write(bytes);
+    }
+
+    private static void writeInt(java.io.ByteArrayOutputStream out, int value) {
+        out.write((value >>> 24) & 0xff);
+        out.write((value >>> 16) & 0xff);
+        out.write((value >>> 8) & 0xff);
+        out.write(value & 0xff);
     }
 
     private static MockResponse json(String body) {

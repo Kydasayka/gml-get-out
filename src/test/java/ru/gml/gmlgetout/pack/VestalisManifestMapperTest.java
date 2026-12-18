@@ -128,6 +128,65 @@ class VestalisManifestMapperTest {
     }
 
     @Test
+    void serverAddressIsReadFromServersDat() throws Exception {
+        assertEquals("keks.vestalis.xyz:25570",
+                VestalisServerList.primaryAddress(serversDat(true, "hidden.example:25565", "keks.vestalis.xyz:25570")));
+        assertEquals("hidden.example:25565",
+                VestalisServerList.primaryAddress(serversDat(false, "hidden.example:25565")));
+        assertNull(VestalisServerList.primaryAddress(new byte[]{1, 2, 3}));
+    }
+
+    @Test
+    void manifestTemplateProvidesServerAddress() {
+        GmlModels.ManifestPayload manifest = VestalisManifestMapper.toManifest("Aeronautics", info(),
+                "keks.vestalis.xyz:25570");
+        assertNotNull(manifest.launchTemplate);
+        assertNotNull(manifest.launchTemplate.server);
+        GmlModels.ProfileEntry entry = VestalisManifestMapper.toProfileEntry(profile());
+        ManifestView view = new ManifestView(entry, manifest, Platform.WINDOWS_X64);
+        assertEquals("keks.vestalis.xyz:25570", view.serverAddress());
+        assertNotNull(VestalisManifestMapper.serverDatFile("Aeronautics", info()));
+    }
+
+    private static byte[] serversDat(boolean firstHidden, String... ips) throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        out.write(0x0a);
+        writeUtf(out, "");
+        out.write(0x09);
+        writeUtf(out, "servers");
+        out.write(0x0a);
+        writeInt(out, ips.length);
+        for (int i = 0; i < ips.length; i++) {
+            out.write(0x08);
+            writeUtf(out, "name");
+            writeUtf(out, "Server " + i);
+            out.write(0x08);
+            writeUtf(out, "ip");
+            writeUtf(out, ips[i]);
+            out.write(0x01);
+            writeUtf(out, "hidden");
+            out.write(firstHidden && i == 0 ? 1 : 0);
+            out.write(0x00);
+        }
+        out.write(0x00);
+        return out.toByteArray();
+    }
+
+    private static void writeUtf(java.io.ByteArrayOutputStream out, String value) throws Exception {
+        byte[] bytes = value.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        out.write((bytes.length >>> 8) & 0xff);
+        out.write(bytes.length & 0xff);
+        out.write(bytes);
+    }
+
+    private static void writeInt(java.io.ByteArrayOutputStream out, int value) {
+        out.write((value >>> 24) & 0xff);
+        out.write((value >>> 16) & 0xff);
+        out.write((value >>> 8) & 0xff);
+        out.write(value & 0xff);
+    }
+
+    @Test
     void invalidPathSegmentsAreSkipped() {
         assertEquals("data/profiles/TEST/mods/a.jar",
                 VestalisManifestMapper.mapPath("TEST", "game data/TEST", "/game data/TEST/mods/a.jar"));

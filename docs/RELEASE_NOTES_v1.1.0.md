@@ -67,6 +67,10 @@ HMAC-подпись `X-Client-Signature`, authlib-мост, скины и заг
   выводилось 2757 ошибок); остальные файлы скачиваются через `Скачать сборку`.
 - Исправлено чтение ключа authlib у Vestalis: поле `signaturePublicKey` теперь распознаётся наравне с
   `signaturePublickey`, поэтому пропадают предупреждения `GML authlib public key is unavailable`.
+- Добавлено автоопределение адреса сервера из `servers.dat` выбранного профиля Vestalis: на экране **Сервер**
+  поле адреса заполняется адресом профиля (для Aeronautics — `keks.vestalis.xyz:25570`), а не остаётся
+  `localhost:25565`. Ключ кэша манифеста поднят до `vestalis-manifest-v2-*.json`, чтобы старые кэши без адреса
+  сервера не использовались.
 - Кастомный запрос сессии (`session` в `packets.json`), `saltEncoding=hex`, опция `authlib.requireGameSession`
   и подпись запросов authlib-прокси.
 - Исправлено наложение подписей `TOTP / Access token`.
