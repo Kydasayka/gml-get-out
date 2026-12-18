@@ -1,6 +1,6 @@
 # GML: Get Out! — гайд по первому запуску с нуля
 
-Пошаговая инструкция для чистой установки **GML: Get Out! 1.1.0** на Minecraft **1.21.1** с **NeoForge 21.1.x**.
+Пошаговая инструкция для чистой установки **GML: Get Out! x.x.x** на Minecraft **1.21.1** с **NeoForge 21.1.x**.
 В качестве примера используется сборка **Vestalis (18.12.2026)**, но общий порядок подходит и для других пресетов.
 
 > [!IMPORTANT]
@@ -14,13 +14,13 @@
 | Minecraft | 1.21.1 |
 | NeoForge | 21.1.x (проверено на 21.1.259 и 21.1.268) |
 | Java | 21 |
-| Лаунчер | Prism Launcher (рекомендуется) или официальный лаунчер с установленным NeoForge |
+| Лаунчер | Любой не Vestalis Launcher, запускающий 1.21.1 Neoforge |
 | Оперативная память | желательно 6–8 ГБ для инстанса (Vestalis Aeronautics рекомендует 6144–8192 МБ) |
-| Сборка мода | `gml-get-out-1.1.0.jar` из GitHub Releases (`-sources.jar` в `mods` класть не нужно) |
+| Сборка мода | `gml-get-out-x.x.x.jar` из GitHub Releases (`-sources.jar` в `mods` класть не нужно) |
 
 ## 2. Создайте чистый инстанс
 
-### Вариант A: Prism Launcher
+### Вариант для Prism Launcher
 
 1. Откройте **Add Instance**.
 2. Выберите Minecraft **1.21.1** и загрузчик **NeoForge 21.1.268** (или 21.1.259).
@@ -31,18 +31,13 @@
    - не копируйте в новый инстанс старые `gmlbridge-*.jar` и папку `config/gmlgetout`.
 5. Запустите инстанс один раз, чтобы Prism создал `minecraft/mods` и `minecraft/config`.
 
-### Вариант B: официальный лаунчер
-
-Установите чистый **NeoForge 21.1.x** для Minecraft 1.21.1 и откройте папку `.minecraft` этого профиля.
-Папка `mods` должна существовать (создайте её вручную, если её нет).
-
 ## 3. Установите мод
 
-1. Скачайте `gml-get-out-1.1.0.jar` из раздела **Releases** на GitHub.
+1. Скачайте `gml-get-out-x.x.x.jar` из раздела **Releases** на GitHub.
 2. Положите только этот jar в папку:
    - Prism: `...\PrismLauncher\instances\<инстанс>\minecraft\mods`
    - официальный лаунчер: `%APPDATA%\.minecraft\mods`
-3. Убедитесь, что старый `gmlbridge-1.0.0.jar` удалён.
+3. Убедитесь, что старый `gmlbridge-x.x.x.jar` удалён.
 4. При желании проверьте файл по `SHA256SUMS.txt` из релиза.
 
 ## 4. Запустите и примените пресет Vestalis
