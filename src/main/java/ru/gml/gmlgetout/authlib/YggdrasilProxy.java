@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import ru.gml.gmlgetout.api.GmlApiException;
 import ru.gml.gmlgetout.api.GmlEndpoints;
 import ru.gml.gmlgetout.api.RetryPolicy;
+import ru.gml.gmlgetout.packet.PacketRules;
 import ru.gml.gmlgetout.util.Http;
 import ru.gml.gmlgetout.util.Redactor;
 
@@ -20,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /** Forwards Yggdrasil requests to the GML authlib integration and injects GML credentials. */
 public final class YggdrasilProxy {
@@ -31,15 +33,20 @@ public final class YggdrasilProxy {
     private final SkinService skins;
     private final boolean sendHeaders;
     private final String userAgent;
+    private final boolean requireGameSession;
+    private final Supplier<PacketRules> packetRules;
 
     public YggdrasilProxy(Http http, GmlEndpoints endpoints, BridgeTokens tokens, SkinService skins,
-                          boolean sendHeaders, String userAgent) {
+                          boolean sendHeaders, String userAgent, boolean requireGameSession,
+                          Supplier<PacketRules> packetRules) {
         this.http = http;
         this.endpoints = endpoints;
         this.tokens = tokens;
         this.skins = skins;
         this.sendHeaders = sendHeaders;
         this.userAgent = userAgent;
+        this.requireGameSession = requireGameSession;
+        this.packetRules = packetRules;
     }
 
     public void forward(HttpExchange exchange, String method, String path) throws IOException {
@@ -48,7 +55,7 @@ public final class YggdrasilProxy {
                     "GML: Get Out! is not signed in. Open GML: Get Out! and sign in first.");
             return;
         }
-        if (path.contains("/session/minecraft/join")
+        if (requireGameSession && path.contains("/session/minecraft/join")
                 && (tokens.gameSessionToken() == null || tokens.gameSessionToken().isBlank())
                 && tokens.signedIn()) {
             if (!tokens.ensureGameSession()) {
@@ -65,9 +72,9 @@ public final class YggdrasilProxy {
         boolean joinRequest = method.equals("POST") && path.endsWith("/session/minecraft/join");
         if (joinRequest) {
             // Minecraft signs the session with the launcher-provided access token and profile. In our setup
-            // these belong to Prism, not to GML, so mirror authlib-injector: use the GML profile and the
-            // GML game-session token for the upstream join call.
-            requestBody = rewriteJoinBody(requestBody, false);
+            // these belong to Prism, not to GML, so mirror authlib-injector: use the GML profile and either the
+            // GML game-session token or (when the deployment does not use game sessions) the access token.
+            requestBody = rewriteJoinBody(requestBody, !requireGameSession);
         }
         String rawQuery = exchange.getRequestURI().getRawQuery();
         URI upstream = endpoints.authlibUpstream(path);
@@ -111,7 +118,16 @@ public final class YggdrasilProxy {
         boolean joinSessionRetried = false;
         for (int attempt = 0; attempt < attempts; attempt++) {
             try {
-                Http.Response response = http.send(new Http.Request(method, upstream, headers, requestBody,
+                URI attemptUri = upstream;
+                Map<String, String> attemptHeaders = headers;
+                PacketRules rules = packetRules == null ? null : packetRules.get();
+                if (rules != null) {
+                    PacketRules.Decoration decoration = rules.decorate(method, upstream, headers, requestBody,
+                            tokens.hwid());
+                    attemptUri = decoration.uri();
+                    attemptHeaders = decoration.headers();
+                }
+                Http.Response response = http.send(new Http.Request(method, attemptUri, attemptHeaders, requestBody,
                         Duration.ofSeconds(30))).join();
                 if (response.status() == 401) {
                     if (joinRequest && !joinAccessTokenTried) {
@@ -121,7 +137,7 @@ public final class YggdrasilProxy {
                         attempt--;
                         continue;
                     }
-                    if (joinRequest && !joinSessionRetried) {
+                    if (joinRequest && requireGameSession && !joinSessionRetried) {
                         joinSessionRetried = true;
                         String before = tokens.gameSessionToken();
                         if (tokens.ensureGameSession() && before != null

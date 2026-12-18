@@ -126,6 +126,7 @@ public final class GmlBridgeConfig {
     public static final ModConfigSpec.BooleanValue AUTHLIB_ALLOW_NON_LOOPBACK;
     public static final ModConfigSpec.ConfigValue<String> AUTHLIB_KEY_DIR;
     public static final ModConfigSpec.BooleanValue HEARTBEAT_ENABLED;
+    public static final ModConfigSpec.BooleanValue REQUIRE_GAME_SESSION;
     public static final ModConfigSpec.ConfigValue<String> SELF_CHECK_STATUS;
     public static final ModConfigSpec.ConfigValue<String> ATTACH_HARDENING_PRESENT;
 
@@ -243,7 +244,8 @@ public final class GmlBridgeConfig {
         SECURE_STORAGE_AVAILABLE = bool("auth", "secureStorageAvailable", true, "Advertise secure token storage to the backend.");
         DEVICE_LABEL = str("auth", "deviceLabel", "DESKTOP", "Human readable device label.");
         PLATFORM = str("auth", "platform", "auto", "auto, windows-x64, linux-x64, macos-x64 or macos-arm64.");
-        HWID_MODE = str("auth", "hwidMode", "real", "real, random, custom or disabled.");
+        HWID_MODE = str("auth", "hwidMode", "real",
+                "real, random, custom, disabled or vestalis (reuses Vestalis device.dat / stable <hex>-<hex>).");
         CUSTOM_HWID = secret("auth", "customHwid", "", "HWID used when hwidMode=custom. Never exported by default.");
         ACCESS_TOKEN_REFRESH_THRESHOLD_MINUTES = intRange("auth", "accessTokenRefreshThresholdMinutes", 5, 0, 1440,
                 "Refresh an access token this many minutes before it expires.");
@@ -297,6 +299,8 @@ public final class GmlBridgeConfig {
                 "Allow binding the bridge to a non-loopback address. This exposes tokens to the network. Restart required.");
         AUTHLIB_KEY_DIR = str("authlib", "authlibKeyDir", "config/gmlgetout/authlib", "Directory for the local texture signing RSA key.");
         HEARTBEAT_ENABLED = bool("authlib", "heartbeatEnabled", true, "Send runtime heartbeats while a game session is active.");
+        REQUIRE_GAME_SESSION = bool("authlib", "requireGameSession", true,
+                "Require a GML game session for authlib join. Disable for deployments that use the access token directly (for example Vestalis).");
         SELF_CHECK_STATUS = str("authlib", "selfCheckStatus", "unknown", "Self-check status value sent in runtime posture.");
         ATTACH_HARDENING_PRESENT = str("authlib", "attachHardeningPresent", "auto", "auto, true or false for the runtime posture.");
 
@@ -455,7 +459,7 @@ public final class GmlBridgeConfig {
 
     public static String hwidMode() {
         String value = HWID_MODE.get();
-        return ConfigValidator.isOneOf(value, "real", "random", "custom", "disabled")
+        return ConfigValidator.isOneOf(value, "real", "random", "custom", "disabled", "vestalis")
                 ? value.toLowerCase(Locale.ROOT) : "real";
     }
 

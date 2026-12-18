@@ -4,7 +4,6 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -26,19 +25,23 @@ public final class PacketSigner {
     public static final Set<String> TIMESTAMP_FORMATS = Set.of("unix_seconds", "unix_millis", "iso8601");
 
     private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_INSTANT.withZone(ZoneOffset.UTC);
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     private PacketSigner() {
     }
 
     public static String sign(String algorithm, String salt, String input) {
+        return sign(algorithm, salt == null ? new byte[0] : salt.getBytes(StandardCharsets.UTF_8), input);
+    }
+
+    /** Signs using raw key bytes (for example a hex-decoded HMAC key). */
+    public static String sign(String algorithm, byte[] key, String input) {
         String normalized = algorithm == null ? "hmac-sha256" : algorithm.trim().toLowerCase(Locale.ROOT);
         byte[] data = (input == null ? "" : input).getBytes(StandardCharsets.UTF_8);
-        byte[] key = (salt == null ? "" : salt).getBytes(StandardCharsets.UTF_8);
+        byte[] safeKey = key == null ? new byte[0] : key;
         try {
             return switch (normalized) {
-                case "hmac-sha256" -> hmac("HmacSHA256", key, data);
-                case "hmac-sha1" -> hmac("HmacSHA1", key, data);
+                case "hmac-sha256" -> hmac("HmacSHA256", safeKey, data);
+                case "hmac-sha1" -> hmac("HmacSHA1", safeKey, data);
                 case "sha256" -> digest("SHA-256", data);
                 case "sha1" -> digest("SHA-1", data);
                 case "md5" -> digest("MD5", data);
@@ -49,10 +52,15 @@ public final class PacketSigner {
         }
     }
 
-    /** Returns bytes encoded according to hex, base64 or unpadded base64url. */
     public static String signEncoded(String algorithm, String salt, String input, String encoding) {
+        return signEncoded(algorithm, salt == null ? new byte[0] : salt.getBytes(StandardCharsets.UTF_8),
+                input, encoding);
+    }
+
+    /** Returns bytes encoded according to hex, base64 or unpadded base64url. */
+    public static String signEncoded(String algorithm, byte[] key, String input, String encoding) {
         String normalized = encoding == null ? "hex" : encoding.trim().toLowerCase(Locale.ROOT);
-        String raw = sign(algorithm, salt, input);
+        String raw = sign(algorithm, key, input);
         return switch (normalized) {
             case "base64" -> Base64.getEncoder().encodeToString(HexFormat.of().parseHex(raw));
             case "base64url" -> Base64.getUrlEncoder().withoutPadding()
@@ -80,9 +88,8 @@ public final class PacketSigner {
     }
 
     public static String nonce() {
-        byte[] bytes = new byte[16];
-        RANDOM.nextBytes(bytes);
-        return HexFormat.of().formatHex(bytes);
+        // UUIDv4 simple (32 lowercase hex) matches the nonce format used by the Vestalis launcher.
+        return java.util.UUID.randomUUID().toString().replace("-", "");
     }
 
     public static String randomUuid() {

@@ -21,10 +21,12 @@ import java.util.UUID;
 /** Stable per-install identifiers and runtime introspection for the posture object. */
 public final class MachineIdentity {
     private final Path randomHwidFile;
+    private final Path vestalisHwidFile;
     private volatile String cachedHwid;
 
     public MachineIdentity(Path configDir) {
         this.randomHwidFile = configDir.resolve("hwid");
+        this.vestalisHwidFile = configDir.resolve("hwid-vestalis");
     }
 
     public String hwid() {
@@ -40,6 +42,7 @@ public final class MachineIdentity {
                 yield custom == null || custom.isBlank() ? realHwid() : custom.trim();
             }
             case "random" -> randomHwid();
+            case "vestalis" -> vestalisHwid();
             default -> realHwid();
         };
         cachedHwid = value;
@@ -86,6 +89,46 @@ public final class MachineIdentity {
             byte[] bytes = new byte[16];
             new SecureRandom().nextBytes(bytes);
             return java.util.HexFormat.of().formatHex(bytes);
+        }
+    }
+
+    /**
+     * Reuses the device.dat of an installed Vestalis launcher when present, otherwise keeps a stable
+     * {@code <32 hex>-<32 hex>} identifier in the mod config. Vestalis binds its JWT to this exact value.
+     */
+    private String vestalisHwid() {
+        String localAppData = System.getenv("LOCALAPPDATA");
+        if (localAppData != null && !localAppData.isBlank()) {
+            Path deviceFile = Path.of(localAppData, "Vestalis", "Launcher", "data", "device.dat");
+            if (Files.isRegularFile(deviceFile)) {
+                try {
+                    String value = Files.readString(deviceFile, StandardCharsets.UTF_8).trim();
+                    if (value.length() > 31) {
+                        return value;
+                    }
+                } catch (IOException ignored) {
+                }
+            }
+        }
+        try {
+            if (Files.isRegularFile(vestalisHwidFile)) {
+                String value = Files.readString(vestalisHwidFile, StandardCharsets.UTF_8).trim();
+                if (value.length() > 31) {
+                    return value;
+                }
+            }
+            byte[] first = new byte[16];
+            new SecureRandom().nextBytes(first);
+            String value = java.util.HexFormat.of().formatHex(first) + "-"
+                    + UUID.randomUUID().toString().replace("-", "");
+            SecureFiles.createPrivateDirectory(vestalisHwidFile.toAbsolutePath().getParent());
+            IO.atomicWriteString(vestalisHwidFile, value);
+            SecureFiles.restrictToOwner(vestalisHwidFile);
+            return value;
+        } catch (IOException e) {
+            byte[] first = new byte[16];
+            new SecureRandom().nextBytes(first);
+            return java.util.HexFormat.of().formatHex(first) + "-" + UUID.randomUUID().toString().replace("-", "");
         }
     }
 

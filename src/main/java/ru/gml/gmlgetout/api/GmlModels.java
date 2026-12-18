@@ -102,6 +102,8 @@ public final class GmlModels {
     }
 
     public static class SessionResponse {
+        public String accessToken;
+        public String tokenType;
         public String gmlPlayerId;
         public String websiteUserId;
         public String userUuid;

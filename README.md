@@ -326,10 +326,17 @@
       "player.login": "data.user.name"
     }
   },
+  "session": {
+    "enabled": false,
+    "method": "GET",
+    "bodyTemplate": "",
+    "responseMap": {}
+  },
   "signature": {
     "enabled": true,
     "algorithm": "hmac-sha256",
     "salt": "SERVER_SALT",
+    "saltEncoding": "utf8",
     "encoding": "hex",
     "input": "{method}\n{path}\n{timestamp}\n{nonce}\n{bodySha256}",
     "header": "X-Client-Signature",
@@ -368,6 +375,7 @@
 | `enabled` | `true` включает подпись |
 | `algorithm` | `hmac-sha256`, `hmac-sha1`, `sha256`, `sha1`, `md5` |
 | `salt` | Соль/ключ HMAC. **Секрет.** |
+| `saltEncoding` | `utf8` (по умолчанию, ключ = байты строки) или `hex` (ключ = HEX-декодированные байты) |
 | `encoding` | `hex`, `base64`, `base64url` |
 | `input` | Шаблон строки, которую подписываем. `\n` превращается в перенос строки |
 | `header` | Имя заголовка, например `X-Client-Signature` |
@@ -378,6 +386,20 @@
 | `pathPatterns` | Пустой массив = все запросы; иначе только совпавшие пути |
 
 `pathPatterns` использует glob: `*` — любые символы кроме `/`, `**` — любые символы включая `/`.
+
+#### `session`
+
+Необязательная замена стандартного `GET`-запроса сессии. Нужна для бэкендов, где проверка токена — это
+`POST` с телом и своим форматом ответа (например, Vestalis `checkToken`).
+
+| Поле | Значения |
+|---|---|
+| `enabled` | `true` включает кастомный запрос сессии |
+| `method` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| `bodyTemplate` | JSON-шаблон тела. Доступны `{accessToken}`, `{refreshCredential}`, `{sessionId}`, `{hwid}` и обычные переменные |
+| `responseMap` | Маппинг ответа в `SessionResponse` (`accessToken`, `expiresAt`, `userUuid`, `login`, …) |
+
+После успешного `checkToken` мод сохраняет новый `accessToken`, если сервер его вернул.
 
 #### `login.bodyTemplate`
 
@@ -413,7 +435,9 @@
 | `{login}` | login, подпись | Логин |
 | `{password}` | login, подпись | Пароль |
 | `{totp}` / `{twoFactorCode}` | login, подпись | 2FA |
-| `{accessToken}` | login, подпись | Access token (token-only) |
+| `{accessToken}` | login, session, подпись | Access token |
+| `{refreshCredential}` | session | Refresh credential, если есть |
+| `{sessionId}` | session | ID сессии, если есть |
 | `{proofPublicKey}` | login, подпись | Ed25519 public key |
 | `{proofKeyAlgorithm}` | login, подпись | `ED25519` |
 | `{machineClientKind}` | login, подпись | `GML_LAUNCHER` |
@@ -463,6 +487,32 @@
 ```
 
 Точный формат диктует сервер. Соль должна совпадать байт-в-байт.
+
+### Готовый пресет Vestalis (18.12.2026)
+
+В `presets/vestalis-2026-12-18.json` лежит пресет, собранный по дампу
+`VestDumps\Vest-Alligator\capture`:
+
+- backend: `https://gmlfr.vestalis.xyz`;
+- вход: `POST /api/v1/integrations/auth/signin` с телом
+  `{"2FACode":"","accessToken":"","login":"...","password":"..."}`;
+- сессия: `POST /api/v1/integrations/auth/checkToken` с `{"accessToken":"..."}` и сохранением нового токена;
+- подпись `X-Client-Signature: v3:<unix_seconds>:<nonce>:<hmac_sha256>`;
+  ключ хранится в пресете как HEX (`saltEncoding=hex`), сообщение — `<ts>:<nonce>:<X-HWID>:Vestalis`;
+- заголовки как у `Vestalis-Launcher-Rust/2026.12.4`, лишние `X-GML-Launcher-*` подавляются;
+- HWID: режим `vestalis` — берёт `%LOCALAPPDATA%\Vestalis\Launcher\data\device.dat`, если он есть, иначе
+  создаёт стабильный `<32 hex>-<32 hex>` в `config/gmlgetout/hwid-vestalis`;
+- authlib: `/api/v1/integrations/authlib/minecraft`, вход на сервер по access token без GML game-session;
+- `skinDomains` Vestalis, `autoRefresh=false`, `autoCreateGameSession=false`.
+
+Применить: **Пресеты → Vestalis (18.12.2026) → Поставить**, затем перезапустить Minecraft, если менялся
+authlib-сервер.
+
+> Токен Vestalis привязан к `X-HWID`. Не меняйте `hwidMode` между входом и запросами, иначе сервер вернёт
+> `Device binding mismatch`. По умолчанию пресет использует стабильный `real` HWID.
+>
+> Каталог сборок (`GmlPackScreen`) и GML game-session/heartbeat с Vestalis несовместимы: у Vestalis другой
+> `/api/v1/profiles` и нет GML game-session. Вход, сессия, скины и подключение через authlib работают.
 
 ---
 
@@ -570,6 +620,7 @@ CHANGELOG, release notes, пресеты, скриншоты, `SHA256SUMS.txt` �
 presets/                                  встроенные пресеты (копируются в jar)
   index.json
   default.json
+  vestalis-2026-12-18.json
   example-x-client-signature.json
   sources.json
   README.md

@@ -131,6 +131,37 @@ class PacketRulesTest {
     }
 
     @Test
+    void sessionRequestSupportsCustomMethodBodyAndResponseMap() {
+        PacketRules rules = PacketRules.fromJson(Json.object("""
+                {
+                  "enabled": true,
+                  "session": {
+                    "enabled": true,
+                    "method": "POST",
+                    "bodyTemplate": "{\\"accessToken\\":\\"{accessToken}\\"}",
+                    "responseMap": {
+                      "accessToken": "data.accessToken",
+                      "expiresAt": "data.expiredDate",
+                      "userUuid": "data.uuid",
+                      "login": "data.name"
+                    }
+                  }
+                }
+                """));
+        assertTrue(rules.validate().isEmpty());
+        JsonObject body = rules.sessionBody(Map.of("accessToken", "token-0"));
+        assertEquals("token-0", body.get("accessToken").getAsString());
+        JsonObject mapped = rules.mapSessionResponse(Json.object("""
+                {"data":{"accessToken":"token-1","expiredDate":"2027-01-17T14:03:02+03:00",
+                "uuid":"00e0b08e-779e-334c-98d5-3380adfe2d53","name":"Kydasay"}}
+                """));
+        assertEquals("token-1", mapped.get("accessToken").getAsString());
+        assertEquals("2027-01-17T14:03:02+03:00", mapped.get("expiresAt").getAsString());
+        assertEquals("00e0b08e-779e-334c-98d5-3380adfe2d53", mapped.get("userUuid").getAsString());
+        assertEquals("Kydasay", mapped.get("login").getAsString());
+    }
+
+    @Test
     void responseMappingSupportsNestedPaths() {
         JsonObject root = Json.object("""
                 {

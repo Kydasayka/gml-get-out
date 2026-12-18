@@ -25,6 +25,8 @@ class PresetStoreTest {
                 && preset.builtin()));
         assertTrue(loaded.presets().stream().anyMatch(preset -> preset.id().equals("x-client-signature-example")
                 && preset.hasPackets()));
+        assertTrue(loaded.presets().stream().anyMatch(preset -> preset.id().equals("vestalis-2026-12-18")
+                && preset.hasPackets()));
     }
 
     @Test

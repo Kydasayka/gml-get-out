@@ -17,10 +17,19 @@
 - Added packet customization:
   - full `login.bodyTemplate` and `login.mergeBody`;
   - response mapping for non-standard login JSON;
+  - custom `session` request (method/body/responseMap) and access-token rotation on check;
   - templated headers and query parameters;
   - HMAC-SHA256/SHA1 and SHA256/SHA1/MD5 signatures with hex/base64/base64url;
+  - `saltEncoding: hex` for raw HEX HMAC keys;
   - configurable `X-Client-Signature` (or any header), timestamp/nonce headers and path patterns;
   - per-path rules with optional signature override.
+- Added the ready **Vestalis (18.12.2026)** preset from the Vestalis Launcher capture: signin, checkToken session,
+  `X-Client-Signature` v3, authlib via access token and Vestalis skin domains.
+- Added `hwidMode=vestalis`: reuses `%LOCALAPPDATA%\Vestalis\Launcher\data\device.dat` (or a stable
+  `config/gmlgetout/hwid-vestalis`) because Vestalis binds its token to the exact X-HWID.
+- Added `authlib.requireGameSession` (default `true`) and optional authlib request signing for deployments where
+  authlib uses the access token directly, like Vestalis.
+- Authlib proxy now applies packet rules to upstream requests and can skip GML game-session creation.
 - Added a "no server selected" hint on login, server and pack screens.
 - Added preset update settings under Advanced.
 - Reworked the settings screen toolbar and added direct Presets/Packets access.

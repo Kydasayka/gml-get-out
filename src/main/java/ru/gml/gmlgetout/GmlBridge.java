@@ -115,7 +115,8 @@ public final class GmlBridge {
             }
             if (GmlBridgeConfig.AUTO_LOGIN_ON_START.get() && !GmlBridgeConfig.baseUrl().isBlank()) {
                 auth.restoreSession(CancellationToken.none()).thenAccept(ok -> {
-                    if (ok && GmlBridgeConfig.AUTO_CREATE_GAME_SESSION.get()) {
+                    if (ok && GmlBridgeConfig.AUTO_CREATE_GAME_SESSION.get()
+                            && GmlBridgeConfig.REQUIRE_GAME_SESSION.get()) {
                         session.ensureGameSession(false, CancellationToken.none()).exceptionally(error -> {
                             LOG.debug("Automatic game session was not created: {}", error.getClass().getSimpleName());
                             return null;
@@ -305,7 +306,7 @@ public final class GmlBridge {
                 GmlBridgeConfig.FALLBACK_CAPE_URL.get(), GmlBridgeConfig.PREFER_GML_SKINS.get(),
                 GmlBridgeConfig.skinDomains());
         proxy = new YggdrasilProxy(http, endpoints, session, skins, GmlBridgeConfig.SEND_GML_HEADERS_TO_AUTHLIB.get(),
-                GmlBridgeConfig.USER_AGENT.get());
+                GmlBridgeConfig.USER_AGENT.get(), GmlBridgeConfig.REQUIRE_GAME_SESSION.get(), this::packetRules);
         localYggdrasil = new LocalYggdrasil(session, skins);
         bridge.attach(new AuthlibBridgeServer.Context(endpoints, proxy, localYggdrasil, skins, session,
                 GmlBridgeConfig.authlibMode()));
@@ -367,6 +368,10 @@ public final class GmlBridge {
             return;
         }
         String oldBase = endpoints == null ? "" : endpoints.baseUrl();
+        MachineIdentity currentMachine = machine;
+        if (currentMachine != null) {
+            currentMachine.invalidate();
+        }
         try {
             Http newHttp;
             try {

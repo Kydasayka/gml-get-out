@@ -58,10 +58,20 @@ public final class PacketRules {
     ) {
     }
 
+    /** Optional custom session/check-token request (for example a POST instead of the default GET). */
+    public record Session(
+            boolean enabled,
+            String method,
+            String bodyTemplate,
+            Map<String, String> responseMap
+    ) {
+    }
+
     public record Signature(
             boolean enabled,
             String algorithm,
             String salt,
+            String saltEncoding,
             String encoding,
             String input,
             String header,
@@ -81,15 +91,17 @@ public final class PacketRules {
 
     private final boolean enabled;
     private final Login login;
+    private final Session session;
     private final Signature signature;
     private final List<TemplateEntry> headers;
     private final List<TemplateEntry> query;
     private final List<Rule> rules;
 
-    private PacketRules(boolean enabled, Login login, Signature signature, List<TemplateEntry> headers,
-                        List<TemplateEntry> query, List<Rule> rules) {
+    private PacketRules(boolean enabled, Login login, Session session, Signature signature,
+                        List<TemplateEntry> headers, List<TemplateEntry> query, List<Rule> rules) {
         this.enabled = enabled;
         this.login = login;
+        this.session = session;
         this.signature = signature;
         this.headers = List.copyOf(headers);
         this.query = List.copyOf(query);
@@ -102,6 +114,10 @@ public final class PacketRules {
 
     public Login login() {
         return login;
+    }
+
+    public Session session() {
+        return session;
     }
 
     public Signature signature() {
@@ -132,7 +148,8 @@ public final class PacketRules {
     public static PacketRules defaults() {
         return new PacketRules(true,
                 new Login("", new JsonObject(), List.of(), Map.of()),
-                new Signature(false, "hmac-sha256", "", "hex",
+                new Session(false, "GET", "", Map.of()),
+                new Signature(false, "hmac-sha256", "", "utf8", "hex",
                         "{method}\n{path}\n{timestamp}\n{nonce}\n{bodySha256}",
                         "X-Client-Signature", "{signature}", "", "unix_millis", "", List.of()),
                 List.of(), List.of(), List.of());
@@ -163,11 +180,20 @@ public final class PacketRules {
         Map<String, String> responseMap = stringMap(loginObject.get("responseMap"));
         Login login = new Login(bodyTemplate, mergeBody, removeFields, responseMap);
 
+        JsonObject sessionObject = object(root.get("session"));
+        Session session = new Session(
+                Json.optBoolean(sessionObject, "enabled", false),
+                Json.optString(sessionObject, "method", "GET"),
+                Json.optString(sessionObject, "bodyTemplate", ""),
+                stringMap(sessionObject.get("responseMap"))
+        );
+
         JsonObject sig = object(root.get("signature"));
         Signature signature = new Signature(
                 Json.optBoolean(sig, "enabled", false),
                 Json.optString(sig, "algorithm", "hmac-sha256"),
                 Json.optString(sig, "salt", ""),
+                Json.optString(sig, "saltEncoding", "utf8"),
                 Json.optString(sig, "encoding", "hex"),
                 Json.optString(sig, "input", "{method}\n{path}\n{timestamp}\n{nonce}\n{bodySha256}"),
                 Json.optString(sig, "header", "X-Client-Signature"),
@@ -205,7 +231,7 @@ public final class PacketRules {
                 ));
             }
         }
-        return new PacketRules(enabled, login, signature, headers, query, rules);
+        return new PacketRules(enabled, login, session, signature, headers, query, rules);
     }
 
     public JsonObject toJson() {
@@ -213,6 +239,7 @@ public final class PacketRules {
         root.addProperty("schemaVersion", 1);
         root.addProperty("enabled", enabled);
         root.add("login", loginJson());
+        root.add("session", sessionJson());
         root.add("signature", signatureJson());
         root.add("headers", entriesJson(headers));
         root.add("query", entriesJson(query));
@@ -255,11 +282,23 @@ public final class PacketRules {
         return value;
     }
 
+    private JsonObject sessionJson() {
+        JsonObject value = new JsonObject();
+        value.addProperty("enabled", session.enabled());
+        value.addProperty("method", session.method());
+        value.addProperty("bodyTemplate", session.bodyTemplate());
+        JsonObject mapping = new JsonObject();
+        session.responseMap().forEach(mapping::addProperty);
+        value.add("responseMap", mapping);
+        return value;
+    }
+
     private JsonObject signatureJson() {
         JsonObject value = new JsonObject();
         value.addProperty("enabled", signature.enabled());
         value.addProperty("algorithm", signature.algorithm());
         value.addProperty("salt", signature.salt());
+        value.addProperty("saltEncoding", signature.saltEncoding());
         value.addProperty("encoding", signature.encoding());
         value.addProperty("input", signature.input());
         value.addProperty("header", signature.header());
@@ -292,6 +331,24 @@ public final class PacketRules {
         if (!login.mergeBody().isEmpty() && login.mergeBody().isJsonNull()) {
             errors.add("login.mergeBody must be a JSON object");
         }
+        if (session.enabled()) {
+            String method = session.method() == null || session.method().isBlank()
+                    ? "GET" : session.method().trim().toUpperCase(Locale.ROOT);
+            if (!METHOD_NAMES.contains(method)) {
+                errors.add("session.method must be one of " + METHOD_NAMES);
+            }
+            if (session.bodyTemplate() != null && !session.bodyTemplate().isBlank()) {
+                try {
+                    String rendered = renderTemplate(session.bodyTemplate(), sampleVariables(), true);
+                    JsonElement parsed = JsonParser.parseString(rendered);
+                    if (!parsed.isJsonObject()) {
+                        errors.add("session.bodyTemplate must produce a JSON object");
+                    }
+                } catch (RuntimeException e) {
+                    errors.add("session.bodyTemplate is not valid JSON after variable expansion: " + e.getMessage());
+                }
+            }
+        }
         if (signature.enabled()) {
             String algorithm = signature.algorithm() == null ? "" : signature.algorithm().toLowerCase(Locale.ROOT);
             if (!PacketSigner.ALGORITHMS.contains(algorithm)) {
@@ -306,8 +363,19 @@ public final class PacketRules {
             if (!PacketSigner.TIMESTAMP_FORMATS.contains(format)) {
                 errors.add("signature.timestampFormat must be one of " + PacketSigner.TIMESTAMP_FORMATS);
             }
+            String saltEncoding = signature.saltEncoding() == null ? "utf8"
+                    : signature.saltEncoding().trim().toLowerCase(Locale.ROOT);
+            if (!saltEncoding.equals("utf8") && !saltEncoding.equals("hex")) {
+                errors.add("signature.saltEncoding must be utf8 or hex");
+            }
             if (signature.salt() == null || signature.salt().isEmpty()) {
                 errors.add("signature.salt is empty while signature.enabled=true");
+            } else if (saltEncoding.equals("hex")) {
+                try {
+                    java.util.HexFormat.of().parseHex(signature.salt().trim());
+                } catch (RuntimeException e) {
+                    errors.add("signature.salt is not valid hex while signature.saltEncoding=hex");
+                }
             }
             if (signature.header() == null || signature.header().isBlank()) {
                 errors.add("signature.header is empty");
@@ -395,8 +463,48 @@ public final class PacketRules {
         if (response == null || login.responseMap().isEmpty()) {
             return response;
         }
+        return mapResponse(response, login.responseMap());
+    }
+
+    /**
+     * Builds the optional custom session/check-token body. Variables include {@code accessToken},
+     * {@code refreshCredential}, {@code sessionId} and the usual request variables.
+     */
+    public JsonObject sessionBody(Map<String, String> variables) {
+        if (!session.enabled() || session.bodyTemplate() == null || session.bodyTemplate().isBlank()) {
+            return null;
+        }
+        Map<String, String> vars = signatureVariables("POST",
+                URI.create("https://local.invalid/api/v1/launcher/auth/session"), null, "");
+        vars.put("accessToken", "");
+        vars.put("refreshCredential", "");
+        vars.put("sessionId", "");
+        if (variables != null) {
+            variables.forEach((key, value) -> vars.put(key, value == null ? "" : value));
+        }
+        String rendered = renderTemplate(session.bodyTemplate(), vars, true);
+        JsonElement element;
+        try {
+            element = JsonParser.parseString(rendered);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("session.bodyTemplate produced invalid JSON: " + e.getMessage(), e);
+        }
+        if (!element.isJsonObject()) {
+            throw new IllegalArgumentException("session.bodyTemplate must produce a JSON object");
+        }
+        return element.getAsJsonObject();
+    }
+
+    public JsonObject mapSessionResponse(JsonObject response) {
+        if (response == null || session.responseMap().isEmpty()) {
+            return response;
+        }
+        return mapResponse(response, session.responseMap());
+    }
+
+    private static JsonObject mapResponse(JsonObject response, Map<String, String> mapping) {
         JsonObject result = response.deepCopy();
-        login.responseMap().forEach((target, source) -> {
+        mapping.forEach((target, source) -> {
             JsonElement value = resolvePath(response, source);
             if (value != null) {
                 putPath(result, target, value.deepCopy());
@@ -456,7 +564,7 @@ public final class PacketRules {
             if (signature.salt() == null || signature.salt().isEmpty()) {
                 throw new IllegalStateException("Packet signature is enabled but signature.salt is empty");
             }
-            String signatureValue = PacketSigner.signEncoded(signature.algorithm(), signature.salt(),
+            String signatureValue = PacketSigner.signEncoded(signature.algorithm(), signingKey(signature),
                     renderTemplate(PacketSigner.normalizeNewlines(signature.input()), vars, false),
                     signature.encoding());
             vars.put("signature", signatureValue);
@@ -479,7 +587,8 @@ public final class PacketRules {
         loginSampleVariables().forEach(vars::putIfAbsent);
         vars.put("signature", "signature-value");
         String input = renderTemplate(PacketSigner.normalizeNewlines(signature.input()), vars, false);
-        String value = PacketSigner.signEncoded(signature.algorithm(), signature.salt(), input, signature.encoding());
+        String value = PacketSigner.signEncoded(signature.algorithm(), signingKey(signature), input,
+                signature.encoding());
         vars.put("signature", value);
         Map<String, String> headers = new LinkedHashMap<>();
         if (signature.header() != null && !signature.header().isBlank()) {
@@ -492,6 +601,14 @@ public final class PacketRules {
             putHeader(headers, signature.nonceHeader(), vars.get("nonce"));
         }
         return new TestResult(input, value, headers);
+    }
+
+    private static byte[] signingKey(Signature signature) {
+        String salt = signature.salt() == null ? "" : signature.salt();
+        if ("hex".equalsIgnoreCase(signature.saltEncoding())) {
+            return java.util.HexFormat.of().parseHex(salt.trim());
+        }
+        return salt.getBytes(StandardCharsets.UTF_8);
     }
 
     public String signatureSummary() {

@@ -178,6 +178,13 @@ public final class GmlApiClient {
                 .thenApply(response -> parse(response, type));
     }
 
+    public <T> CompletableFuture<T> exchange(String method, URI uri, Object body, Class<T> type,
+                                             boolean authenticated, CancellationToken token) {
+        return execute(new RequestSpec(method == null || method.isBlank() ? "GET" : method, uri, body,
+                authenticated, false, null, Map.of()), token)
+                .thenApply(response -> parse(response, type));
+    }
+
     public <T> CompletableFuture<T> postGameSession(URI uri, Object body, Type type, CancellationToken token) {
         return execute(new RequestSpec("POST", uri, body, true, true, null, Map.of()), token)
                 .thenApply(response -> parse(response, type));

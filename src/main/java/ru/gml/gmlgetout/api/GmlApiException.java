@@ -82,10 +82,20 @@ public final class GmlApiException extends RuntimeException {
         Integer retryAfter = null;
         String traceId = null;
         JsonElement details = null;
+        int effectiveStatus = status;
         try {
             JsonElement element = com.google.gson.JsonParser.parseString(body);
             if (element.isJsonObject()) {
                 JsonObject object = element.getAsJsonObject();
+                if (object.has("statusCode") && object.get("statusCode").isJsonPrimitive()) {
+                    try {
+                        int innerStatus = object.get("statusCode").getAsInt();
+                        if (innerStatus >= 400 && innerStatus <= 599) {
+                            effectiveStatus = innerStatus;
+                        }
+                    } catch (RuntimeException ignored) {
+                    }
+                }
                 errorCode = string(object, "errorCode");
                 message = string(object, "message");
                 if (message == null) {
@@ -93,6 +103,9 @@ public final class GmlApiException extends RuntimeException {
                 }
                 if (errorCode == null) {
                     errorCode = string(object, "error");
+                }
+                if (errorCode == null) {
+                    errorCode = string(object, "status");
                 }
                 if (object.has("retryAfterSeconds") && object.get("retryAfterSeconds").isJsonPrimitive()) {
                     try {
@@ -114,7 +127,8 @@ public final class GmlApiException extends RuntimeException {
         if (message == null || message.isBlank()) {
             message = "GML request failed with HTTP " + status;
         }
-        return new GmlApiException(status, errorCode == null ? RetryPolicy.summarize(status) : errorCode,
+        return new GmlApiException(effectiveStatus, errorCode == null
+                ? RetryPolicy.summarize(effectiveStatus) : errorCode,
                 Redactor.text(message), retryAfter, traceId, details);
     }
 

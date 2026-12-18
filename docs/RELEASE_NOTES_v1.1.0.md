@@ -49,6 +49,10 @@ HMAC-подпись `X-Client-Signature`, authlib-мост, скины и заг
   - path-pattern правила;
   - поля тела логина доступны в шаблоне подписи.
 - Встроенный редактор `packets.json` с проверкой JSON и тестом подписи.
+- Готовый пресет **Vestalis (18.12.2026)**: вход `signin`, сессия `checkToken`, `X-Client-Signature` v3
+  (HMAC-SHA256, HEX-ключ), authlib через access token и без GML game-session.
+- Кастомный запрос сессии (`session` в `packets.json`), `saltEncoding=hex`, опция `authlib.requireGameSession`
+  и подпись запросов authlib-прокси.
 - Исправлено наложение подписей `TOTP / Access token`.
 - Лицензия изменена на **GNU GPL v3.0 only** (`GPL-3.0-only`).
 

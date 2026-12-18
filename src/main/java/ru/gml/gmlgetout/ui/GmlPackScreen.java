@@ -234,6 +234,10 @@ public final class GmlPackScreen extends GmlScreen {
             setStatus(Component.translatable("gmlgetout.pack.no_preset").getString(), Ui.COLOR_WARN);
             return;
         }
+        if (!GmlBridgeConfig.REQUIRE_GAME_SESSION.get()) {
+            setStatus(Component.translatable("gmlgetout.pack.no_catalog").getString(), Ui.COLOR_WARN);
+            return;
+        }
         if (loading) {
             return;
         }

@@ -8,6 +8,7 @@ import ru.gml.gmlgetout.api.GmlApiException;
 import ru.gml.gmlgetout.api.GmlEndpoints;
 import ru.gml.gmlgetout.api.GmlModels;
 import ru.gml.gmlgetout.config.GmlBridgeConfig;
+import ru.gml.gmlgetout.packet.PacketRules;
 import ru.gml.gmlgetout.util.CancellationToken;
 import ru.gml.gmlgetout.util.Executor;
 import ru.gml.gmlgetout.util.HashVerifier;
@@ -15,7 +16,9 @@ import ru.gml.gmlgetout.util.Json;
 import ru.gml.gmlgetout.util.Platform;
 import ru.gml.gmlgetout.util.TimeFormat;
 
+import java.net.URI;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -221,8 +224,7 @@ public final class GmlAuthService {
             }
             token.throwIfCancelled();
             try {
-                GmlModels.SessionResponse response = api.get(api.endpoints().session(),
-                        GmlModels.SessionResponse.class, true, token).join();
+                GmlModels.SessionResponse response = fetchSession(current, token);
                 if (response != null && response.errorCode != null) {
                     throw new GmlApiException(401, response.errorCode, response.message, response.retryAfterSeconds,
                             null, null);
@@ -372,9 +374,8 @@ public final class GmlAuthService {
     public CompletableFuture<Boolean> checkSession() {
         return CompletableFuture.supplyAsync(() -> {
             try {
-                GmlModels.SessionResponse response = api.get(api.endpoints().session(),
-                        GmlModels.SessionResponse.class, true, CancellationToken.none()).join();
                 TokenStore.StoredSession current = session;
+                GmlModels.SessionResponse response = fetchSession(current, CancellationToken.none());
                 if (current != null) {
                     applySessionResponse(current, response);
                     save(current);
@@ -384,6 +385,29 @@ public final class GmlAuthService {
                 return false;
             }
         }, Executor.api());
+    }
+
+    /**
+     * Reads the current session. GML deployments normally use GET; a preset can replace this with a POST/body/response
+     * mapping (for example Vestalis checkToken) via packets.json's session section.
+     */
+    private GmlModels.SessionResponse fetchSession(TokenStore.StoredSession current, CancellationToken token) {
+        PacketRules rules = api.packetRules();
+        URI sessionUri = api.endpoints().session();
+        if (current != null && rules.session().enabled()) {
+            Map<String, String> vars = new LinkedHashMap<>();
+            vars.put("accessToken", current.accessToken == null ? "" : current.accessToken);
+            vars.put("refreshCredential", current.refreshCredential == null ? "" : current.refreshCredential);
+            vars.put("sessionId", current.sessionId == null ? "" : current.sessionId);
+            vars.put("hwid", hwid());
+            JsonObject body = rules.sessionBody(vars);
+            String method = rules.session().method() == null || rules.session().method().isBlank()
+                    ? "GET" : rules.session().method();
+            JsonObject raw = api.exchange(method, sessionUri, body, JsonObject.class, true, token).join();
+            JsonObject mapped = rules.mapSessionResponse(raw);
+            return mapped == null ? null : Json.fromJson(mapped.toString(), GmlModels.SessionResponse.class);
+        }
+        return api.get(sessionUri, GmlModels.SessionResponse.class, true, token).join();
     }
 
     public boolean shouldRefresh() {
@@ -426,6 +450,12 @@ public final class GmlAuthService {
         stored.websiteUserId = response.websiteUserId;
         stored.userUuid = response.userUuid;
         stored.login = response.login;
+        if (response.accessToken != null && !response.accessToken.isBlank()) {
+            stored.accessToken = response.accessToken;
+            if (response.tokenType != null && !response.tokenType.isBlank()) {
+                stored.tokenType = response.tokenType;
+            }
+        }
         if (response.expiresAt != null) {
             stored.accessExpiresAt = response.expiresAt;
         }

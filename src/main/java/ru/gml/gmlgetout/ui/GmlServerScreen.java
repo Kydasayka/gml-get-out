@@ -50,11 +50,13 @@ public final class GmlServerScreen extends GmlScreen {
             }
         }
         profileButton = Ui.button(profileLabel(), left, 30, width, 20, ignored -> cycleProfile());
+        profileButton.active = GmlBridgeConfig.REQUIRE_GAME_SESSION.get();
         addressField = Ui.field(font, left + 110, 56, width - 110, 20, initialAddress(), 256);
         manifestField = Ui.field(font, left, 100, width, 20, "", 1024);
         manifestField.setEditable(false);
         createButton = Ui.button(Component.translatable("gmlgetout.server.create_session"), left, 128,
                 (width - 4) / 2, 20, ignored -> createSession());
+        createButton.active = GmlBridgeConfig.REQUIRE_GAME_SESSION.get();
         connectButton = Ui.button(Component.translatable("gmlgetout.server.connect"), left + (width - 4) / 2 + 4,
                 128, (width - 4) / 2, 20, ignored -> connect());
         addRenderableWidget(profileButton);
@@ -77,6 +79,8 @@ public final class GmlServerScreen extends GmlScreen {
                 (width - 4) / 2, 20, ignored -> onClose()));
         if (GmlBridgeConfig.baseUrl().isBlank()) {
             setStatus(Component.translatable("gmlgetout.server.no_preset").getString(), Ui.COLOR_WARN);
+        } else if (!GmlBridgeConfig.REQUIRE_GAME_SESSION.get()) {
+            setStatus(Component.translatable("gmlgetout.server.no_catalog").getString(), Ui.COLOR_MUTED);
         } else {
             loadCatalog(false);
         }
@@ -97,6 +101,10 @@ public final class GmlServerScreen extends GmlScreen {
             setStatus(Component.translatable("gmlgetout.server.no_preset").getString(), true);
             return;
         }
+        if (!GmlBridgeConfig.REQUIRE_GAME_SESSION.get()) {
+            setStatus(Component.translatable("gmlgetout.server.no_catalog").getString(), Ui.COLOR_MUTED);
+            return;
+        }
         if (profiles.isEmpty()) {
             loadCatalog(true);
             return;
@@ -109,6 +117,10 @@ public final class GmlServerScreen extends GmlScreen {
     }
 
     private void loadCatalog(boolean force) {
+        if (!GmlBridgeConfig.REQUIRE_GAME_SESSION.get()) {
+            setStatus(Component.translatable("gmlgetout.server.no_catalog").getString(), Ui.COLOR_MUTED);
+            return;
+        }
         setStatus(Component.translatable("gmlgetout.server.loading_catalog").getString(), Ui.COLOR_ACCENT);
         GmlBridge.get().manifests().catalog(force, CancellationToken.none()).whenComplete((loaded, error) ->
                 client(() -> {
@@ -159,6 +171,10 @@ public final class GmlServerScreen extends GmlScreen {
             setStatus(Component.translatable("gmlgetout.server.no_preset").getString(), true);
             return;
         }
+        if (!GmlBridgeConfig.REQUIRE_GAME_SESSION.get()) {
+            setStatus(Component.translatable("gmlgetout.server.no_game_session").getString(), Ui.COLOR_WARN);
+            return;
+        }
         if (busy) {
             return;
         }
@@ -192,6 +208,12 @@ public final class GmlServerScreen extends GmlScreen {
         GmlBridgeConfig.LAST_SERVER_ADDRESS.set(address);
         GmlBridgeConfig.SPEC.save();
         setBusy(true);
+        if (!GmlBridgeConfig.REQUIRE_GAME_SESSION.get()) {
+            setBusy(false);
+            ConnectScreen.startConnecting(this, minecraft, ServerAddress.parseString(address),
+                    new ServerData("GML", address, ServerData.Type.OTHER), false, null);
+            return;
+        }
         setStatus(Component.translatable("gmlgetout.server.preparing").getString(), Ui.COLOR_ACCENT);
         GmlBridge.get().session().ensureGameSession(false, CancellationToken.none())
                 .whenComplete((session, error) -> client(() -> {
@@ -231,7 +253,7 @@ public final class GmlServerScreen extends GmlScreen {
 
     private void setBusy(boolean value) {
         busy = value;
-        createButton.active = !value;
+        createButton.active = !value && GmlBridgeConfig.REQUIRE_GAME_SESSION.get();
         connectButton.active = !value;
     }
 

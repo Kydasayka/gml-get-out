@@ -43,10 +43,17 @@
         "player.userUuid": "data.player.userUuid"
       }
     },
+    "session": {
+      "enabled": false,
+      "method": "GET",
+      "bodyTemplate": "",
+      "responseMap": {}
+    },
     "signature": {
       "enabled": false,
       "algorithm": "hmac-sha256",
       "salt": "REPLACE_WITH_SERVER_SALT",
+      "saltEncoding": "utf8",
       "encoding": "hex",
       "input": "{method}\\n{path}\\n{timestamp}\\n{nonce}\\n{bodySha256}",
       "header": "X-Client-Signature",

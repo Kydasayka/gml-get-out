@@ -203,9 +203,11 @@ public final class GmlLoginScreen extends GmlScreen {
             return;
         }
         GmlBridgeConfig.BASE_URL.set(url);
-        GmlBridgeConfig.HWID_MODE.set(customHwidCheckbox.selected() ? "custom" : "real");
         if (customHwidCheckbox.selected()) {
+            GmlBridgeConfig.HWID_MODE.set("custom");
             GmlBridgeConfig.CUSTOM_HWID.set(customHwidField.getValue());
+        } else if (GmlBridgeConfig.hwidMode().equals("custom")) {
+            GmlBridgeConfig.HWID_MODE.set("real");
         }
         GmlBridgeConfig.REMEMBER_DEVICE_REQUESTED.set(rememberCheckbox.selected());
         String mode = GmlBridgeConfig.authMode();
@@ -249,6 +251,9 @@ public final class GmlLoginScreen extends GmlScreen {
                     : result.session().login).getString(), false);
             updateButtonState();
             updateExpiry();
+            if (!GmlBridgeConfig.AUTO_CREATE_GAME_SESSION.get() || !GmlBridgeConfig.REQUIRE_GAME_SESSION.get()) {
+                return;
+            }
             GmlBridge.get().session().ensureGameSession(false, CancellationToken.none())
                     .whenComplete((session, sessionError) -> client(() -> {
                         if (sessionError != null) {
@@ -281,13 +286,15 @@ public final class GmlLoginScreen extends GmlScreen {
                         : errorText(error), true);
             } else {
                 setStatus(Component.translatable("gmlgetout.login.saved_ok").getString(), false);
-                GmlBridge.get().session().ensureGameSession(false, CancellationToken.none())
-                        .whenComplete((session, sessionError) -> client(() -> {
-                            if (sessionError == null) {
-                                setStatus(Component.translatable("gmlgetout.login.success_with_session").getString(),
-                                        false);
-                            }
-                        }));
+                if (GmlBridgeConfig.AUTO_CREATE_GAME_SESSION.get() && GmlBridgeConfig.REQUIRE_GAME_SESSION.get()) {
+                    GmlBridge.get().session().ensureGameSession(false, CancellationToken.none())
+                            .whenComplete((session, sessionError) -> client(() -> {
+                                if (sessionError == null) {
+                                    setStatus(Component.translatable("gmlgetout.login.success_with_session")
+                                            .getString(), false);
+                                }
+                            }));
+                }
             }
             updateButtonState();
             updateExpiry();
